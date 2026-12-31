@@ -3,189 +3,589 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Matameka — Your Friendly AI Super Assistant</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#f5f3ff',
-              100: '#ede9fe',
-              200: '#ddd6fe',
-              400: '#a78bfa',
-              500: '#7c3aed',
-              600: '#6d28d9',
-              700: '#5b21b6',
-            },
-          },
-        },
-      },
-    };
-  </script>
+  <title>Matameka — Offline-Ready AI Super Assistant</title>
   <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --surface-3: #e2e8f0;
+      --border: rgba(148, 163, 184, 0.35);
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #94a3b8;
+      --brand: #6d28d9;
+      --brand-hover: #5b21b6;
+      --brand-soft: #f5f3ff;
+      --brand-text: #5b21b6;
+      --teal: #0d9488;
+      --pink: #db2777;
+      --blue: #2563eb;
+      --danger: #e11d48;
+      --danger-soft: #fff1f2;
+      --danger-border: #fecdd3;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --warn-dot: #f59e0b;
+      --ok-bg: #d1fae5;
+      --ok-text: #065f46;
+      --ok-dot: #10b981;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.16);
+      --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Sinhala', sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html.dark {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --surface-3: #334155;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --text-2: #cbd5e1;
+      --text-3: #64748b;
+      --brand: #7c3aed;
+      --brand-hover: #6d28d9;
+      --brand-soft: rgba(124, 58, 237, 0.18);
+      --brand-text: #c4b5fd;
+      --danger-soft: rgba(225, 29, 72, 0.14);
+      --danger-border: rgba(244, 63, 94, 0.35);
+      --warn-bg: rgba(245, 158, 11, 0.18);
+      --warn-text: #fcd34d;
+      --ok-bg: rgba(16, 185, 129, 0.18);
+      --ok-text: #6ee7b7;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.55);
+    }
+
     * { box-sizing: border-box; }
     html, body {
       height: 100%;
       margin: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
     }
-    .chat-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
-    .chat-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.25); border-radius: 9999px; }
-    .chat-scroll::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.45); }
+    body {
+      display: flex;
+      overflow: hidden;
+    }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; padding: 0; }
+    a { color: var(--brand); }
+    .hidden { display: none !important; }
+
+    /* Scrollbars */
+    .scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll::-webkit-scrollbar-track { background: transparent; }
+    .scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.28); border-radius: 999px; }
+
+    /* Layout */
+    #sidebarBackdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.52); z-index: 30;
+    }
+    #sidebar {
+      width: 256px; flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      z-index: 40;
+      transition: transform 0.2s ease;
+    }
+    .sidebar-head {
+      height: 64px; padding: 0 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .btn-primary {
+      background: var(--brand); color: #fff;
+      font-weight: 600; border-radius: 12px;
+      padding: 8px 14px; font-size: 13px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: var(--shadow);
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost {
+      color: var(--text-2);
+      border-radius: 10px;
+      padding: 7px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+    .btn-ghost.danger:hover { background: var(--danger-soft); color: var(--danger); }
+    .btn-outline {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    .btn-outline:hover { background: var(--surface-2); }
+
+    #chatList { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .chat-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 10px; border-radius: 12px;
+      font-size: 12.5px; color: var(--text-2);
+      cursor: pointer; transition: background 0.15s ease;
+    }
+    .chat-row:hover { background: var(--surface-2); }
+    .chat-row.active {
+      background: var(--brand-soft); color: var(--brand-text); font-weight: 600;
+    }
+    .chat-row-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .delete-chat-btn {
+      opacity: 0.35; padding: 3px; border-radius: 6px; color: var(--text-2);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .chat-row:hover .delete-chat-btn { opacity: 1; }
+    .delete-chat-btn:hover { background: var(--danger-soft); color: var(--danger); }
+    .sidebar-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-3);
+      display: flex; justify-content: space-between;
+    }
+
+    /* Main Column */
+    #dropZone {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden;
+    }
+    header {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 960px; margin: 0 auto; padding: 0 14px;
+      height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar-lg {
+      width: 38px; height: 38px; border-radius: 14px; flex-shrink: 0;
+      background: linear-gradient(135deg, #7c3aed, #9333ea, #0d9488);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow);
+    }
+    .avatar-sm {
+      width: 32px; height: 32px; border-radius: 11px; flex-shrink: 0;
+      background: linear-gradient(135deg, #7c3aed, #0d9488);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+    }
+    .avatar-hero {
+      width: 78px; height: 78px; border-radius: 26px; margin-bottom: 16px;
+      background: linear-gradient(135deg, #7c3aed, #9333ea, #0d9488);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 14px 30px rgba(109, 40, 217, 0.28);
+    }
+    .brand-title-row { display: flex; align-items: center; gap: 8px; }
+    .brand-title-row h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--warn-bg); color: var(--warn-text); white-space: nowrap;
+    }
+    .status-pill.ready { background: var(--ok-bg); color: var(--ok-text); }
+    .status-dot-circle { width: 6px; height: 6px; border-radius: 50%; background: var(--warn-dot); }
+    .status-pill.ready .status-dot-circle { background: var(--ok-dot); }
+    .subtitle { margin: 1px 0 0; font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    #menuBtn { display: none; }
+    #closeSidebarBtn { display: none; }
+
+    /* Banner */
+    #keyBanner {
+      flex-shrink: 0;
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.08), rgba(13, 148, 136, 0.08));
+      border-bottom: 1px solid var(--border);
+    }
+    .banner-inner {
+      max-width: 960px; margin: 0 auto; padding: 8px 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--text-2);
+    }
+
+    /* Chat Area */
+    #chatContainer { flex: 1; overflow-y: auto; }
+    #messagesWrapper {
+      max-width: 960px; margin: 0 auto; padding: 20px 14px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    #welcomeState {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 28px 8px;
+    }
+    #welcomeState h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    #welcomeState p { margin: 0 0 24px; font-size: 14px; color: var(--text-2); max-width: 460px; line-height: 1.55; }
+    .starter-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px; width: 100%; max-width: 600px;
+    }
+    .starter-chip {
+      text-align: left; padding: 14px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .starter-chip:hover { border-color: var(--brand); box-shadow: var(--shadow); transform: translateY(-1px); }
+    .starter-chip.wide {
+      grid-column: span 2;
+      background: rgba(219, 39, 119, 0.05);
+      border-color: rgba(219, 39, 119, 0.25);
+    }
+    .starter-chip.wide:hover { border-color: var(--pink); }
+    .chip-label { font-size: 11px; font-weight: 700; margin-bottom: 3px; }
+    .chip-text { font-size: 13.5px; color: var(--text); }
+
+    /* Messages */
+    #messagesList { display: flex; flex-direction: column; gap: 16px; }
+    .msg-row { display: flex; animation: msgIn 0.2s ease-out; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.bot { align-items: flex-end; gap: 10px; }
+    .msg-col { max-width: 82%; display: flex; flex-direction: column; min-width: 0; }
+    .msg-row.user .msg-col { align-items: flex-end; }
+    .bubble {
+      padding: 10px 15px; border-radius: 18px;
+      font-size: 14.5px; line-height: 1.55;
+      word-break: break-word; box-shadow: var(--shadow);
+    }
+    .bubble.user {
+      background: var(--brand); color: #fff;
+      border-bottom-right-radius: 5px; white-space: pre-wrap;
+    }
+    .bubble.bot {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-bottom-left-radius: 5px;
+    }
+    .bubble.error {
+      background: var(--danger-soft); color: var(--danger);
+      border: 1px solid var(--danger-border); border-bottom-left-radius: 5px;
+    }
+    .msg-meta {
+      margin-top: 4px; padding: 0 4px; font-size: 10.5px; color: var(--text-3);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    }
+    .msg-action {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10.5px; color: var(--text-3);
+      transition: color 0.15s ease;
+    }
+    .msg-action:hover, .msg-action.active { color: var(--brand); font-weight: 600; }
+
+    /* Markdown inside bot bubble */
+    .prose-msg p { margin: 0 0 8px; }
+    .prose-msg p:last-child { margin-bottom: 0; }
+    .prose-msg ul, .prose-msg ol { margin: 6px 0 8px 20px; padding: 0; }
+    .prose-msg li { margin-bottom: 3px; }
+    .prose-msg h2, .prose-msg h3 { margin: 10px 0 4px; font-weight: 700; }
+    .prose-msg h2 { font-size: 16px; }
+    .prose-msg h3 { font-size: 14.5px; }
+    .prose-msg code.inline-code {
+      padding: 1px 5px; border-radius: 6px; font-size: 0.86em;
+      font-family: var(--mono); background: rgba(109, 40, 217, 0.12);
+    }
+    .code-block-wrap {
+      margin: 8px 0; border-radius: 12px; overflow: hidden;
+      background: #181525; border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .code-block-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 12px; background: #252138;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 11px; font-weight: 600; color: #cbd5e1;
+      font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .code-block-actions { display: flex; align-items: center; gap: 6px; }
+    .code-action-btn {
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(167, 139, 250, 0.18); color: #e9d5ff;
+      font-family: var(--font); font-size: 11px; font-weight: 600;
+      text-transform: none; letter-spacing: 0;
+    }
+    .code-action-btn:hover { background: rgba(167, 139, 250, 0.36); }
+    .code-canvas-btn {
+      background: linear-gradient(135deg, #7c3aed, #0d9488); color: #fff;
+    }
+    .code-canvas-btn:hover { filter: brightness(1.08); }
+    .code-block-wrap pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.55; color: #f1f5f9; font-family: var(--mono);
+    }
+
+    /* Generated images & sources */
+    .gen-img-card {
+      position: relative; margin-top: 8px; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .gen-img-card img { display: block; max-width: 100%; height: auto; }
+    .img-download-btn {
+      position: absolute; bottom: 10px; right: 10px;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82); color: #fff;
+      font-size: 12px; font-weight: 600;
+    }
+    .img-download-btn:hover { background: rgba(15, 23, 42, 0.95); }
+    .sources-row {
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .source-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 500;
+      background: rgba(37, 99, 235, 0.08); color: var(--blue);
+      border: 1px solid rgba(37, 99, 235, 0.25); text-decoration: none;
+    }
+    .source-chip:hover { text-decoration: underline; }
+
+    /* Attachments */
+    .attach-row-user { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-bottom: 6px; }
+    .attach-img-user { width: 108px; height: 108px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
+    .attach-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+      border-radius: 10px; background: var(--brand-soft); color: var(--brand-text);
+      font-size: 11px; font-weight: 500;
+    }
+
+    /* Typing */
+    .typing-row { display: flex; align-items: flex-end; gap: 10px; }
+    .typing-bubble {
+      padding: 12px 15px; border-radius: 18px; border-bottom-left-radius: 5px;
+      background: var(--surface); border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow);
+    }
+    .dots { display: flex; align-items: center; gap: 5px; }
+    .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); animation: bounceDot 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; background: var(--teal); }
+    #typingLabel { font-size: 12px; color: var(--text-3); }
+
+    /* Composer */
+    footer {
+      flex-shrink: 0; background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .footer-inner { max-width: 960px; margin: 0 auto; padding: 10px 14px; }
+    #attachmentPreviewBar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .preview-chip {
+      position: relative; display: flex; align-items: center; gap: 7px;
+      padding: 5px 28px 5px 7px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12px; max-width: 210px;
+    }
+    .preview-chip img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; flex-shrink: 0; }
+    .preview-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .remove-attach-btn {
+      position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+      padding: 2px; border-radius: 999px; color: var(--text-3);
+    }
+    .remove-attach-btn:hover { color: var(--danger); background: var(--surface-3); }
+    #chatForm {
+      display: flex; align-items: flex-end; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 18px; padding: 6px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #chatForm:focus-within {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.14);
+    }
+    .icon-round {
+      width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-2); transition: background 0.15s ease, color 0.15s ease;
+    }
+    .icon-round:hover { background: var(--surface-3); color: var(--brand); }
+    .icon-round.send { background: var(--brand); color: #fff; box-shadow: var(--shadow); }
+    .icon-round.send:hover { background: var(--brand-hover); }
+    .icon-round.stop { background: var(--danger); color: #fff; }
+    .icon-round.mic-active { background: var(--danger); color: #fff; animation: pulseMic 1.2s infinite; }
+    #userInput {
+      flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+      resize: none; font-size: 14.5px; line-height: 1.5; padding: 7px 4px; max-height: 144px;
+    }
+    .toolbar-row {
+      margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 8px; font-size: 11px;
+    }
+    .toolbar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .seg-group {
+      display: inline-flex; align-items: center; padding: 2px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .seg-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 10px; border-radius: 9px; font-size: 11px; font-weight: 600;
+      color: var(--text-2); transition: all 0.15s ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active-chat { background: var(--surface); color: var(--brand-text); box-shadow: var(--shadow); }
+    .seg-btn.active-coding { background: var(--brand); color: #fff; }
+    .seg-btn.active-image { background: var(--pink); color: #fff; }
+    .pill-toggle {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+    }
+    .pill-toggle.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+    #aspectRatioSelect {
+      padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); outline: none;
+    }
+    #modeHint { color: var(--text-3); font-size: 11px; }
+
+    /* Canvas Split Panel */
+    #canvasPanel {
+      width: 48%; max-width: 720px; flex-shrink: 0;
+      background: var(--surface); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 45;
+    }
+    .canvas-head {
+      height: 56px; padding: 0 12px; border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .canvas-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .canvas-badge {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      background: linear-gradient(135deg, #7c3aed, #0d9488); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #canvasTitle { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .canvas-tabs { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--surface-3); }
+    .canvas-tab { padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--text-2); }
+    .canvas-tab.active { background: var(--surface); color: var(--brand-text); box-shadow: var(--shadow); }
+    .canvas-body {
+      flex: 1; min-height: 0; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    #canvasPreviewWrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    #canvasIframe { width: 100%; height: 100%; background: #fff; border: none; transition: width 0.2s ease; }
+    #canvasIframe.mobile-frame { width: 390px; max-width: 100%; border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); height: calc(100% - 20px); }
+    #canvasCodeEditor {
+      width: 100%; height: 100%; padding: 14px; border: none; outline: none; resize: none;
+      background: #181525; color: #f1f5f9; font-family: var(--mono); font-size: 13px; line-height: 1.55;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(2, 6, 23, 0.54);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      width: 100%; max-width: 440px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 24px; box-shadow: var(--shadow-lg); overflow: hidden;
+      animation: msgIn 0.2s ease-out;
+    }
+    .modal-card.small { max-width: 320px; padding: 20px; text-align: center; }
+    .modal-head {
+      padding: 15px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-head h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .modal-body { padding: 18px 20px; max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--text-2); }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 13px; outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--brand); }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-wrap input { padding-right: 38px; }
+    .eye-btn { position: absolute; right: 8px; padding: 4px; color: var(--text-3); }
+    .helper { margin: 5px 0 0; font-size: 11px; color: var(--text-2); line-height: 1.45; }
+    .link-btn { font-size: 11px; font-weight: 600; color: var(--brand); margin-top: 4px; }
+    .link-btn:hover { text-decoration: underline; }
+    .modal-foot {
+      padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .danger-text { font-size: 12px; font-weight: 600; color: var(--danger); padding: 6px 10px; border-radius: 10px; }
+    .danger-text:hover { background: var(--danger-soft); }
+    .test-box { padding: 9px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+    .test-box.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .test-box.err { background: var(--danger-soft); color: var(--danger); }
+    .test-box.warn { background: var(--warn-bg); color: var(--warn-text); }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
+      z-index: 80; padding: 8px 16px; border-radius: 999px;
+      background: var(--text); color: var(--bg);
+      font-size: 12px; font-weight: 600; box-shadow: var(--shadow-lg);
+      animation: msgIn 0.2s ease-out;
+    }
 
     @keyframes bounceDot {
       0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
       40% { transform: translateY(-5px); opacity: 1; }
     }
-    .typing-dot { animation: bounceDot 1.2s infinite ease-in-out; }
-    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
-    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
-
     @keyframes msgIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .msg-enter { animation: msgIn 0.2s ease-out forwards; }
-
     @keyframes pulseMic {
       0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
       50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
     }
-    .mic-active { animation: pulseMic 1.2s infinite; }
 
-    .prose-msg p { margin: 0 0 0.5rem 0; }
-    .prose-msg p:last-child { margin-bottom: 0; }
-    .prose-msg ul, .prose-msg ol { margin: 0.35rem 0 0.5rem 1.25rem; padding: 0; }
-    .prose-msg ul { list-style-type: disc; }
-    .prose-msg ol { list-style-type: decimal; }
-    .prose-msg li { margin-bottom: 0.2rem; }
-    .prose-msg h2, .prose-msg h3 { font-weight: 700; margin: 0.65rem 0 0.3rem; }
-    .prose-msg h2 { font-size: 1.05rem; }
-    .prose-msg h3 { font-size: 0.96rem; }
-    .prose-msg code.inline-code {
-      padding: 0.1rem 0.35rem;
-      border-radius: 0.35rem;
-      font-size: 0.85em;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      background: rgba(109, 40, 217, 0.1);
+    @media (max-width: 768px) {
+      #sidebar { position: fixed; inset: 0 auto 0 0; transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+      #sidebar.open { transform: translateX(0); }
+      #menuBtn { display: inline-flex; }
+      #closeSidebarBtn { display: inline-flex; }
+      .hide-sm { display: none; }
+      .starter-grid { grid-template-columns: 1fr; }
+      .starter-chip.wide { grid-column: span 1; }
+      #canvasPanel { position: fixed; inset: 0; width: 100%; max-width: none; }
+      .msg-col { max-width: 90%; }
     }
-    .dark .prose-msg code.inline-code { background: rgba(167, 139, 250, 0.18); }
-    .prose-msg .code-block-wrap {
-      margin: 0.6rem 0;
-      border-radius: 0.85rem;
-      overflow: hidden;
-      background: #181525;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-    }
-    .prose-msg .code-block-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.4rem 0.75rem;
-      background: #252138;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #cbd5e1;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .prose-msg .code-block-actions { display: flex; align-items: center; gap: 0.35rem; }
-    .prose-msg .code-action-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.18rem 0.5rem;
-      border-radius: 0.4rem;
-      background: rgba(167, 139, 250, 0.16);
-      color: #e9d5ff;
-      font-family: 'Inter', system-ui, sans-serif;
-      font-size: 0.68rem;
-      font-weight: 600;
-      text-transform: none;
-      letter-spacing: 0;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-    .prose-msg .code-action-btn:hover { background: rgba(167, 139, 250, 0.34); }
-    .prose-msg .code-canvas-btn {
-      background: linear-gradient(135deg, #7c3aed, #0d9488);
-      color: #ffffff;
-    }
-    .prose-msg .code-canvas-btn:hover {
-      filter: brightness(1.1);
-      background: linear-gradient(135deg, #6d28d9, #0f766e);
-    }
-    .prose-msg pre {
-      margin: 0;
-      padding: 0.75rem 0.9rem;
-      overflow-x: auto;
-      font-size: 0.82rem;
-      line-height: 1.55;
-      background: #181525;
-      color: #f1f5f9;
-    }
-    .prose-msg strong { font-weight: 600; }
-    .prose-msg a { text-decoration: underline; color: #6d28d9; }
-    .dark .prose-msg a { color: #a78bfa; }
-
-    @keyframes toastIn {
-      from { opacity: 0; transform: translate(-50%, 10px); }
-      to { opacity: 1; transform: translate(-50%, 0); }
-    }
-    .toast-anim { animation: toastIn 0.2s ease-out forwards; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 flex h-full overflow-hidden">
+<body>
+  <div id="sidebarBackdrop" class="hidden"></div>
 
-  <!-- Mobile Sidebar Backdrop -->
-  <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-slate-950/50 z-30 md:hidden"></div>
-
-  <!-- Sidebar (Multi-Chat History) -->
-  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800/80 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200">
-    <div class="h-16 px-3.5 border-b border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between gap-2">
-      <button type="button" id="newChatBtn" class="flex-1 inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition-colors">
-        <i data-lucide="plus" class="w-4 h-4"></i>
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-head">
+      <button type="button" id="newChatBtn" class="btn-primary" style="flex:1;">
+        <span data-icon="plus"></span>
         <span>New Chat</span>
       </button>
-      <button type="button" id="closeSidebarBtn" class="md:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
-        <i data-lucide="x" class="w-4 h-4"></i>
+      <button type="button" id="closeSidebarBtn" class="btn-ghost" aria-label="Close sidebar">
+        <span data-icon="x"></span>
       </button>
     </div>
-
-    <div class="flex-1 overflow-y-auto chat-scroll p-2.5 space-y-1" id="chatList"></div>
-
-    <div class="p-3 border-t border-slate-200/70 dark:border-slate-800/70 text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-between">
+    <div id="chatList" class="scroll"></div>
+    <div class="sidebar-foot">
       <span id="chatCountLabel">0 chats</span>
-      <span>Saved locally</span>
+      <span>Offline-ready UI</span>
     </div>
   </aside>
 
   <!-- Main Column -->
-  <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden" id="dropZone">
-
-    <!-- Header -->
-    <header class="shrink-0 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md z-20">
-      <div class="max-w-4xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" id="menuBtn" class="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0" aria-label="Open chat history">
-            <i data-lucide="panel-left" class="w-5 h-5"></i>
+  <div id="dropZone">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <button type="button" id="menuBtn" class="btn-ghost" aria-label="Open chat history">
+            <span data-icon="menu"></span>
           </button>
-          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-teal-500 flex items-center justify-center shadow-sm shrink-0">
-            <svg viewBox="0 0 36 36" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <div class="avatar-lg">
+            <svg viewBox="0 0 36 36" width="24" height="24" fill="none" aria-hidden="true">
               <rect x="6" y="10" width="24" height="18" rx="8" fill="white" fill-opacity="0.95"/>
               <circle cx="13.5" cy="18.5" r="2.2" fill="#5b21b6"/>
               <circle cx="22.5" cy="18.5" r="2.2" fill="#5b21b6"/>
@@ -194,56 +594,42 @@
               <path d="M18 8.5V10.5" stroke="white" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h1 class="font-bold text-base sm:text-lg tracking-tight truncate">Matameka</h1>
-              <span id="statusDot" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                <span id="statusText">No API Key</span>
-              </span>
+          <div style="min-width:0;">
+            <div class="brand-title-row">
+              <h1>Matameka</h1>
+              <span id="statusDot" class="status-pill"><span class="status-dot-circle"></span><span id="statusText">No API Key</span></span>
             </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" id="modelSubtitle">Friendly AI buddy • gemini-3.8-flash</p>
+            <p class="subtitle" id="modelSubtitle">Friendly AI buddy • gemini-3.8-flash</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" id="exportBtn" title="Export chat" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Export chat">
-            <i data-lucide="download" class="w-4 h-4"></i>
-          </button>
-          <button type="button" id="clearBtn" title="Clear current chat" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors" aria-label="Clear chat">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-          <button type="button" id="themeBtn" title="Toggle theme" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Toggle theme">
-            <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
-          </button>
-          <button type="button" id="settingsBtn" class="ml-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">
-            <i data-lucide="settings" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">API Key</span>
+        <div class="header-actions">
+          <button type="button" id="exportBtn" class="btn-ghost" title="Export chat" aria-label="Export chat"><span data-icon="download"></span></button>
+          <button type="button" id="clearBtn" class="btn-ghost danger" title="Clear chat" aria-label="Clear chat"><span data-icon="trash"></span></button>
+          <button type="button" id="themeBtn" class="btn-ghost" title="Toggle theme" aria-label="Toggle theme"><span id="themeIconWrap" data-icon="moon"></span></button>
+          <button type="button" id="settingsBtn" class="btn-primary" style="margin-left:4px;">
+            <span data-icon="settings"></span>
+            <span class="hide-sm">API Key</span>
           </button>
         </div>
       </div>
     </header>
 
-    <!-- API Key Banner -->
-    <div id="keyBanner" class="shrink-0 bg-gradient-to-r from-violet-50 to-teal-50 dark:from-violet-950/40 dark:to-teal-950/30 border-b border-violet-200/70 dark:border-violet-800/40">
-      <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-          <i data-lucide="key-round" class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0"></i>
-          <span>Chat karanna kalin oyaage <strong>Gemini API key</strong> eka settings walata danna. (Saved only in your browser.)</span>
+    <div id="keyBanner">
+      <div class="banner-inner">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span data-icon="key" style="color:var(--brand);display:flex;"></span>
+          <span>Chat karanna kalin oyaage <strong>Gemini API key</strong> eka settings walata danna. (Zero-CDN offline UI • key stored locally.)</span>
         </div>
-        <button type="button" id="bannerSetupBtn" class="px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs transition-colors shrink-0">
-          Set API Key
-        </button>
+        <button type="button" id="bannerSetupBtn" class="btn-primary" style="padding:5px 11px;font-size:11.5px;">Set API Key</button>
       </div>
     </div>
 
-    <!-- Main Chat Area -->
-    <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll">
-      <div id="messagesWrapper" class="max-w-4xl mx-auto px-3 sm:px-5 py-5 flex flex-col gap-4">
-        <!-- Welcome State -->
-        <section id="welcomeState" class="flex flex-col items-center text-center py-6 sm:py-10 px-2">
-          <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-600 via-purple-600 to-teal-500 flex items-center justify-center shadow-lg mb-4">
-            <svg viewBox="0 0 36 36" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <main id="chatContainer" class="scroll">
+      <div id="messagesWrapper">
+        <section id="welcomeState">
+          <div class="avatar-hero">
+            <svg viewBox="0 0 36 36" width="48" height="48" fill="none" aria-hidden="true">
               <rect x="5" y="10" width="26" height="19" rx="8.5" fill="white" fill-opacity="0.96"/>
               <circle cx="13.2" cy="19" r="2.3" fill="#5b21b6"/>
               <circle cx="22.8" cy="19" r="2.3" fill="#5b21b6"/>
@@ -252,116 +638,76 @@
               <path d="M18 8.2V10.5" stroke="white" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">Hey! Mama Matameka 👋</h2>
-          <p class="text-sm text-slate-600 dark:text-slate-300 max-w-md mb-6 leading-relaxed">
-            Chat, Coding, Images, PDFs, Web Search, saha Voice — Singlish, සිංහල, හෝ English wala oyaa katha karana language ekenma mama reply karannam!
-          </p>
+          <h2>Hey! Mama Matameka 👋</h2>
+          <p>Zero-CDN offline-ready single HTML file ekak! Chat, Coding (Live Canvas ekka), Images, PDFs, Web Search, saha Voice — oyaa katha karana language ekenma mama reply karannam!</p>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl">
-            <button type="button" class="starter-chip text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 dark:hover:border-brand-500 hover:shadow-sm transition-all" data-mode="chat" data-search="false" data-prompt="Hey Matameka! Ada kohomada? Poddak chat karamuda?">
-              <div class="text-xs font-semibold text-brand-600 dark:text-brand-400 mb-0.5">Singlish Chat</div>
-              <div class="text-sm text-slate-700 dark:text-slate-200">"Hey Matameka! Ada kohomada?"</div>
+          <div class="starter-grid">
+            <button type="button" class="starter-chip" data-mode="chat" data-search="false" data-prompt="Hey Matameka! Ada kohomada? Poddak chat karamuda?">
+              <div class="chip-label" style="color:var(--brand);">Singlish Chat</div>
+              <div class="chip-text">"Hey Matameka! Ada kohomada?"</div>
             </button>
-            <button type="button" class="starter-chip text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 dark:hover:border-brand-500 hover:shadow-sm transition-all" data-mode="coding" data-search="false" data-prompt="Responsive portfolio landing page ekak HTML + Tailwind CSS walin sampurnayen hadala denna.">
-              <div class="text-xs font-semibold text-teal-600 dark:text-teal-400 mb-0.5">Coding Mode</div>
-              <div class="text-sm text-slate-700 dark:text-slate-200">"Portfolio landing page ekak hadanna"</div>
+            <button type="button" class="starter-chip" data-mode="coding" data-search="false" data-prompt="Simple interactive calculator web app ekak single HTML file ekakin hadala denna.">
+              <div class="chip-label" style="color:var(--teal);">Coding + Canvas</div>
+              <div class="chip-text">"Interactive calculator app ekak hadanna"</div>
             </button>
-            <button type="button" class="starter-chip text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 dark:hover:border-brand-500 hover:shadow-sm transition-all" data-mode="chat" data-search="true" data-prompt="Sri Lanka latest tech news ada monawada?">
-              <div class="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-0.5">Web Search</div>
-              <div class="text-sm text-slate-700 dark:text-slate-200">"Sri Lanka latest tech news?"</div>
+            <button type="button" class="starter-chip" data-mode="chat" data-search="true" data-prompt="Sri Lanka latest tech news ada monawada?">
+              <div class="chip-label" style="color:var(--blue);">Web Search</div>
+              <div class="chip-text">"Sri Lanka latest tech news?"</div>
             </button>
-            <button type="button" class="starter-chip text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 dark:hover:border-brand-500 hover:shadow-sm transition-all" data-mode="chat" data-search="false" data-prompt="ආයුබෝවන් මටමේක! මට ලස්සන කෙටි කතාවක් කියන්න.">
-              <div class="text-xs font-semibold text-amber-600 dark:text-amber-400 mb-0.5">සිංහලෙන්</div>
-              <div class="text-sm text-slate-700 dark:text-slate-200">"මට ලස්සන කෙටි කතාවක් කියන්න."</div>
+            <button type="button" class="starter-chip" data-mode="chat" data-search="false" data-prompt="ආයුබෝවන් මටමේක! මට ලස්සන කෙටි කතාවක් කියන්න.">
+              <div class="chip-label" style="color:#d97706;">සිංහලෙන්</div>
+              <div class="chip-text">"මට ලස්සන කෙටි කතාවක් කියන්න."</div>
             </button>
-            <button type="button" class="starter-chip sm:col-span-2 text-left p-3.5 rounded-2xl border border-pink-200/80 dark:border-pink-800/50 bg-pink-50/40 dark:bg-pink-950/20 hover:border-pink-400 dark:hover:border-pink-500 hover:shadow-sm transition-all" data-mode="image" data-search="false" data-prompt="A cute baby Sri Lankan elephant wearing sunglasses on a sunny tropical beach at sunset, cinematic warm lighting">
-              <div class="text-xs font-semibold text-pink-600 dark:text-pink-400 mb-0.5">Generate Image</div>
-              <div class="text-sm text-slate-700 dark:text-slate-200">"A cute baby Sri Lankan elephant wearing sunglasses on a sunny tropical beach at sunset"</div>
+            <button type="button" class="starter-chip wide" data-mode="image" data-search="false" data-prompt="baby kenek">
+              <div class="chip-label" style="color:var(--pink);">Generate Image (Auto Singlish → English)</div>
+              <div class="chip-text">"baby kenek" — onama Singlish/Sinhala prompt ekak type karanna!</div>
             </button>
           </div>
         </section>
 
-        <!-- Messages List -->
-        <div id="messagesList" class="flex flex-col gap-4"></div>
+        <div id="messagesList"></div>
 
-        <!-- Typing Indicator -->
-        <div id="typingIndicator" class="hidden flex items-end gap-2.5 msg-enter">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-teal-500 flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 36 36" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <div id="typingIndicator" class="typing-row hidden">
+          <div class="avatar-sm" style="margin-bottom:0;">
+            <svg viewBox="0 0 36 36" width="20" height="20" fill="none" aria-hidden="true">
               <rect x="6" y="10" width="24" height="18" rx="8" fill="white" fill-opacity="0.95"/>
               <circle cx="13.5" cy="18.5" r="2.2" fill="#5b21b6"/>
               <circle cx="22.5" cy="18.5" r="2.2" fill="#5b21b6"/>
               <path d="M14.5 23C15.6 24.2 16.8 24.8 18 24.8C19.2 24.8 20.4 24.2 21.5 23" stroke="#0d9488" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="px-4 py-3 rounded-2xl rounded-bl-sm bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-2">
-            <div class="flex items-center gap-1.5">
-              <span class="typing-dot w-2 h-2 rounded-full bg-brand-500"></span>
-              <span class="typing-dot w-2 h-2 rounded-full bg-brand-500"></span>
-              <span class="typing-dot w-2 h-2 rounded-full bg-teal-500"></span>
+          <div class="typing-bubble">
+            <div class="dots">
+              <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
             </div>
-            <span id="typingLabel" class="text-xs text-slate-400">Thinking...</span>
+            <span id="typingLabel">Thinking...</span>
           </div>
         </div>
       </div>
     </main>
 
-    <!-- Composer Footer -->
-    <footer class="shrink-0 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
-      <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2.5">
-        <!-- Attachment Previews -->
-        <div id="attachmentPreviewBar" class="hidden flex flex-wrap gap-2 mb-2 px-1"></div>
-
-        <!-- Hidden File Input -->
+    <footer>
+      <div class="footer-inner">
+        <div id="attachmentPreviewBar" class="hidden"></div>
         <input type="file" id="fileInput" class="hidden" multiple accept="image/*,application/pdf,text/*,.js,.ts,.py,.html,.css,.json,.md,.csv,.xml,.sql" />
 
-        <form id="chatForm" class="flex items-end gap-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl p-1.5 border border-slate-200 dark:border-slate-700 focus-within:border-brand-500 dark:focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500/15 transition-all">
-          <button type="button" id="attachBtn" title="Attach image, PDF, or code file" class="w-9 h-9 rounded-xl text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center shrink-0 transition-colors" aria-label="Attach file">
-            <i data-lucide="paperclip" class="w-4 h-4"></i>
-          </button>
-
-          <textarea
-            id="userInput"
-            rows="1"
-            placeholder="Message Matameka... (Enter to send)"
-            class="flex-1 bg-transparent resize-none outline-none text-sm sm:text-[15px] py-2 max-h-36 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 leading-relaxed min-w-0"
-          ></textarea>
-
-          <button type="button" id="micBtn" title="Voice input" class="w-9 h-9 rounded-xl text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center shrink-0 transition-colors" aria-label="Voice input">
-            <i data-lucide="mic" class="w-4 h-4"></i>
-          </button>
-
-          <button type="button" id="stopBtn" title="Stop generating" class="hidden w-9 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shrink-0 transition-colors shadow-sm" aria-label="Stop generating">
-            <i data-lucide="square" class="w-3.5 h-3.5"></i>
-          </button>
-
-          <button type="submit" id="sendBtn" class="w-9 h-9 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white flex items-center justify-center shrink-0 transition-colors shadow-sm" aria-label="Send message">
-            <i data-lucide="send" class="w-4 h-4"></i>
-          </button>
+        <form id="chatForm">
+          <button type="button" id="attachBtn" class="icon-round" title="Attach image, PDF, or code file" aria-label="Attach file"><span data-icon="paperclip"></span></button>
+          <textarea id="userInput" rows="1" placeholder="Message Matameka... (Enter to send)"></textarea>
+          <button type="button" id="micBtn" class="icon-round" title="Voice input" aria-label="Voice input"><span data-icon="mic"></span></button>
+          <button type="button" id="stopBtn" class="icon-round stop hidden" title="Stop generating" aria-label="Stop generating"><span data-icon="stop"></span></button>
+          <button type="submit" id="sendBtn" class="icon-round send" aria-label="Send message"><span data-icon="send"></span></button>
         </form>
 
-        <!-- Mode & Tool Bar -->
-        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] px-0.5">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-700">
-              <button type="button" id="modeChatBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all">
-                <i data-lucide="message-circle" class="w-3 h-3"></i>
-                <span>Chat</span>
-              </button>
-              <button type="button" id="modeCodeBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all">
-                <i data-lucide="code-2" class="w-3 h-3"></i>
-                <span>Coding</span>
-              </button>
-              <button type="button" id="modeImageBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all">
-                <i data-lucide="image" class="w-3 h-3"></i>
-                <span>Image</span>
-              </button>
+        <div class="toolbar-row">
+          <div class="toolbar-left">
+            <div class="seg-group">
+              <button type="button" id="modeChatBtn" class="seg-btn"><span data-icon="chat"></span><span>Chat</span></button>
+              <button type="button" id="modeCodeBtn" class="seg-btn"><span data-icon="code"></span><span>Coding</span></button>
+              <button type="button" id="modeImageBtn" class="seg-btn"><span data-icon="image"></span><span>Image</span></button>
             </div>
-            <button type="button" id="webSearchToggle" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all">
-              <i data-lucide="globe" class="w-3 h-3"></i>
-              <span>Web Search</span>
-            </button>
-            <select id="aspectRatioSelect" title="Image aspect ratio" class="hidden px-2 py-1 rounded-xl text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-300/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none">
+            <button type="button" id="webSearchToggle" class="pill-toggle"><span data-icon="globe"></span><span>Web Search</span></button>
+            <select id="aspectRatioSelect" class="hidden" title="Image aspect ratio">
               <option value="1:1">1:1 Square</option>
               <option value="16:9">16:9 Wide</option>
               <option value="9:16">9:16 Story</option>
@@ -369,102 +715,59 @@
               <option value="3:4">3:4 Portrait</option>
             </select>
           </div>
-          <span id="modeHint" class="text-[11px] text-slate-400 dark:text-slate-500">Chat Mode • Shift + Enter for new line</span>
+          <span id="modeHint">Chat Mode • Shift + Enter for new line</span>
         </div>
       </div>
     </footer>
   </div>
 
-  <!-- Live Canvas Preview Panel -->
-  <aside id="canvasPanel" class="hidden fixed inset-0 md:static md:inset-auto z-40 w-full md:w-[48%] lg:w-[50%] shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shadow-2xl md:shadow-none">
-    <!-- Canvas Header -->
-    <div class="h-14 px-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0 bg-slate-50/80 dark:bg-slate-900">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-600 to-teal-500 text-white flex items-center justify-center shrink-0">
-          <i data-lucide="layout" class="w-3.5 h-3.5"></i>
-        </div>
-        <span id="canvasTitle" class="text-xs font-bold truncate">Canvas Preview</span>
-        <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 ml-1 shrink-0">
-          <button type="button" id="canvasTabPreview" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-xs transition-all">Preview</button>
-          <button type="button" id="canvasTabCode" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">Code</button>
+  <!-- Live Canvas Panel -->
+  <aside id="canvasPanel" class="hidden">
+    <div class="canvas-head">
+      <div class="canvas-head-left">
+        <div class="canvas-badge"><span data-icon="layout"></span></div>
+        <span id="canvasTitle">Canvas Preview</span>
+        <div class="canvas-tabs">
+          <button type="button" id="canvasTabPreview" class="canvas-tab active">Preview</button>
+          <button type="button" id="canvasTabCode" class="canvas-tab">Code</button>
         </div>
       </div>
-
-      <div class="flex items-center gap-1 shrink-0">
-        <button type="button" id="canvasDeviceBtn" title="Toggle Desktop / Mobile width" class="hidden sm:inline-flex p-1.5 rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors" aria-label="Toggle device width">
-          <i data-lucide="smartphone" id="canvasDeviceIcon" class="w-4 h-4"></i>
-        </button>
-        <button type="button" id="canvasRefreshBtn" title="Reload preview" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors" aria-label="Reload preview">
-          <i data-lucide="rotate-cw" class="w-4 h-4"></i>
-        </button>
-        <button type="button" id="canvasOpenTabBtn" title="Open in new tab" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors" aria-label="Open in new tab">
-          <i data-lucide="external-link" class="w-4 h-4"></i>
-        </button>
-        <button type="button" id="canvasDownloadBtn" title="Download file" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors" aria-label="Download file">
-          <i data-lucide="download" class="w-4 h-4"></i>
-        </button>
-        <button type="button" id="canvasCloseBtn" title="Close Canvas" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors" aria-label="Close Canvas">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+      <div class="header-actions">
+        <button type="button" id="canvasDeviceBtn" class="btn-ghost" title="Toggle Desktop / Mobile width" aria-label="Toggle device width"><span id="canvasDeviceIconWrap" data-icon="phone"></span></button>
+        <button type="button" id="canvasRefreshBtn" class="btn-ghost" title="Reload preview" aria-label="Reload preview"><span data-icon="refresh"></span></button>
+        <button type="button" id="canvasOpenTabBtn" class="btn-ghost" title="Open in new tab" aria-label="Open in new tab"><span data-icon="external"></span></button>
+        <button type="button" id="canvasDownloadBtn" class="btn-ghost" title="Download file" aria-label="Download file"><span data-icon="download"></span></button>
+        <button type="button" id="canvasCloseBtn" class="btn-ghost danger" title="Close Canvas" aria-label="Close Canvas"><span data-icon="x"></span></button>
       </div>
     </div>
-
-    <!-- Canvas Body -->
-    <div class="flex-1 min-h-0 bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center overflow-hidden">
-      <div id="canvasPreviewWrap" class="w-full h-full flex items-center justify-center transition-all duration-200">
-        <iframe
-          id="canvasIframe"
-          title="Matameka Canvas Live Preview"
-          sandbox="allow-scripts allow-forms allow-modals allow-popups"
-          class="w-full h-full bg-white border-0 transition-all duration-200"
-        ></iframe>
+    <div class="canvas-body">
+      <div id="canvasPreviewWrap">
+        <iframe id="canvasIframe" title="Matameka Canvas Live Preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
       </div>
-      <textarea
-        id="canvasCodeEditor"
-        spellcheck="false"
-        class="hidden w-full h-full p-4 bg-[#181525] text-slate-100 font-mono text-xs sm:text-[13px] leading-relaxed outline-none resize-none chat-scroll"
-      ></textarea>
+      <textarea id="canvasCodeEditor" class="hidden scroll" spellcheck="false"></textarea>
     </div>
   </aside>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden msg-enter">
-      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-            <i data-lucide="settings" class="w-4 h-4"></i>
-          </div>
-          <h3 class="font-bold text-base">Matameka Settings</h3>
-        </div>
-        <button type="button" id="closeSettingsBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Close settings">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Matameka Settings</h3>
+        <button type="button" id="closeSettingsBtn" class="btn-ghost" aria-label="Close settings"><span data-icon="x"></span></button>
       </div>
-
-      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto chat-scroll">
-        <div>
-          <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Gemini API Key</label>
-          <div class="relative flex items-center">
-            <input
-              type="password"
-              id="apiKeyInput"
-              placeholder="Paste your Gemini API key here..."
-              autocomplete="off"
-              class="w-full pr-10 pl-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-            />
-            <button type="button" id="toggleKeyVisibility" class="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Show or hide API key">
-              <i data-lucide="eye" id="eyeIcon" class="w-4 h-4"></i>
-            </button>
+      <div class="modal-body scroll">
+        <div class="field">
+          <label for="apiKeyInput">Gemini API Key</label>
+          <div class="input-wrap">
+            <input type="password" id="apiKeyInput" placeholder="Paste your Gemini API key here..." autocomplete="off" />
+            <button type="button" id="toggleKeyVisibility" class="eye-btn" aria-label="Show or hide API key"><span id="eyeIconWrap" data-icon="eye"></span></button>
           </div>
-          <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            Oyaage key eka save wenne me browser eke witharai. Free key ekak <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline text-brand-600 dark:text-brand-400">Google AI Studio</a> eken ganna puluwan.
-          </p>
+          <p class="helper">Oyaage key eka auto-clean karala me browser eke witharai save wenne. Free key ekak <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> eken ganna puluwan.</p>
         </div>
 
-        <div>
-          <label for="modelSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Gemini Model (with Auto-Fallback)</label>
-          <select id="modelSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+        <div class="field">
+          <label for="modelSelect">Gemini Model (with Auto-Fallback)</label>
+          <select id="modelSelect">
             <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended • Fast &amp; Reliable)</option>
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra Fast • Low Load)</option>
             <option value="gemini-4-hydrogen">gemini-4-hydrogen (General Purpose)</option>
@@ -473,9 +776,9 @@
           </select>
         </div>
 
-        <div>
-          <label for="maxTokensSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Max Output Tokens (Code Length Limit)</label>
-          <select id="maxTokensSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+        <div class="field">
+          <label for="maxTokensSelect">Max Output Tokens (Code Length Limit)</label>
+          <select id="maxTokensSelect">
             <option value="2048">2,048 tokens (Short replies &amp; snippets)</option>
             <option value="8192">8,192 tokens (Medium scripts / pages)</option>
             <option value="16384">16,384 tokens (Large code files • Recommended)</option>
@@ -484,49 +787,81 @@
           </select>
         </div>
 
-        <div>
-          <label for="systemPromptInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Matameka Personality (System Prompt)</label>
-          <textarea
-            id="systemPromptInput"
-            rows="4"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 leading-relaxed resize-y"
-          ></textarea>
-          <button type="button" id="resetPromptBtn" class="mt-1 text-[11px] font-medium text-brand-600 dark:text-brand-400 hover:underline">Reset to default personality</button>
+        <div class="field">
+          <label for="systemPromptInput">Matameka Personality (System Prompt)</label>
+          <textarea id="systemPromptInput" rows="4"></textarea>
+          <button type="button" id="resetPromptBtn" class="link-btn">Reset to default personality</button>
         </div>
 
-        <div id="testResultBox" class="hidden px-3 py-2.5 rounded-xl text-xs font-medium"></div>
+        <div id="testResultBox" class="test-box hidden"></div>
       </div>
-
-      <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 flex items-center justify-between gap-2">
-        <button type="button" id="removeKeyBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">Remove Key</button>
-        <div class="flex items-center gap-2">
-          <button type="button" id="testKeyBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Test</button>
-          <button type="button" id="saveSettingsBtn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">Save</button>
+      <div class="modal-foot">
+        <button type="button" id="removeKeyBtn" class="danger-text">Remove Key</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="testKeyBtn" class="btn-outline">Test</button>
+          <button type="button" id="saveSettingsBtn" class="btn-primary">Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Clear Chat Modal -->
-  <div id="clearModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 text-center msg-enter">
-      <div class="w-11 h-11 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-3">
-        <i data-lucide="trash-2" class="w-5 h-5"></i>
-      </div>
-      <h3 class="font-bold text-base mb-1">Clear this chat?</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Me chat eke messages delete wenawa. Anith chats saha API key eka safe thiyenawa.</p>
-      <div class="flex items-center gap-2">
-        <button type="button" id="cancelClearBtn" class="flex-1 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
-        <button type="button" id="confirmClearBtn" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors">Clear</button>
+  <!-- Clear Modal -->
+  <div id="clearModal" class="modal-backdrop hidden">
+    <div class="modal-card small">
+      <h3 style="margin:0 0 6px;font-size:16px;">Clear this chat?</h3>
+      <p style="margin:0 0 18px;font-size:12.5px;color:var(--text-2);">Me chat eke messages delete wenawa. Anith chats saha API key eka safe thiyenawa.</p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="cancelClearBtn" class="btn-outline" style="flex:1;">Cancel</button>
+        <button type="button" id="confirmClearBtn" class="btn-primary" style="flex:1;background:var(--danger);">Clear</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-medium shadow-lg toast-anim"></div>
+  <div id="toast" class="hidden"></div>
 
   <script>
     (function () {
+      // Zero-CDN inline SVG icons
+      const ICONS = {
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        x: '<path d="M18 6 6 18M6 6l12 12"/>',
+        menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+        trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+        moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+        settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.38 1.26 1 1.51.17.07.35.1.54.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+        key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M19 4l2 2"/>',
+        paperclip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+        mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
+        stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+        send: '<path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/>',
+        chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+        image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+        globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+        layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+        phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+        monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+        refresh: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
+        external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>',
+        eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+        eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/>',
+        copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+        volume: '<path d="M11 5 6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+        volumeX: '<path d="M11 5 6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>',
+        file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+      };
+      function svgIcon(name, size = 16) {
+        return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+      }
+      function hydrateStaticIcons() {
+        document.querySelectorAll('[data-icon]').forEach(el => {
+          const name = el.getAttribute('data-icon');
+          el.innerHTML = svgIcon(name, 16);
+        });
+      }
+
       const STORAGE_KEYS = {
         apiKey: 'matameka_gemini_api_key',
         model: 'matameka_gemini_model',
@@ -583,7 +918,6 @@ Coding Mode Instructions:
         return String(raw || '').replace(/[^\x21-\x7E]/g, '').trim();
       }
 
-      // Load chats (with migration from legacy single history)
       function loadChats() {
         try {
           const parsed = JSON.parse(safeGet(STORAGE_KEYS.chats, '[]'));
@@ -622,7 +956,7 @@ Coding Mode Instructions:
         isLoading: false,
         speakingIdx: -1,
       };
-
+      let canvasState = { code: '', lang: 'html', tab: 'preview', mobile: false };
       let activeAbortController = null;
       let recognition = null;
       let isListening = false;
@@ -651,6 +985,7 @@ Coding Mode Instructions:
       const userInput = document.getElementById('userInput');
       const sendBtn = document.getElementById('sendBtn');
       const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
       const modelSubtitle = document.getElementById('modelSubtitle');
       const keyBanner = document.getElementById('keyBanner');
 
@@ -667,7 +1002,7 @@ Coding Mode Instructions:
       const closeSettingsBtn = document.getElementById('closeSettingsBtn');
       const apiKeyInput = document.getElementById('apiKeyInput');
       const toggleKeyVisibility = document.getElementById('toggleKeyVisibility');
-      const eyeIcon = document.getElementById('eyeIcon');
+      const eyeIconWrap = document.getElementById('eyeIconWrap');
       const modelSelect = document.getElementById('modelSelect');
       const maxTokensSelect = document.getElementById('maxTokensSelect');
       const systemPromptInput = document.getElementById('systemPromptInput');
@@ -683,14 +1018,15 @@ Coding Mode Instructions:
       const confirmClearBtn = document.getElementById('confirmClearBtn');
       const exportBtn = document.getElementById('exportBtn');
       const themeBtn = document.getElementById('themeBtn');
-      const themeIcon = document.getElementById('themeIcon');
+      const themeIconWrap = document.getElementById('themeIconWrap');
       const toastEl = document.getElementById('toast');
+
       const canvasPanel = document.getElementById('canvasPanel');
       const canvasTitle = document.getElementById('canvasTitle');
       const canvasTabPreview = document.getElementById('canvasTabPreview');
       const canvasTabCode = document.getElementById('canvasTabCode');
       const canvasDeviceBtn = document.getElementById('canvasDeviceBtn');
-      const canvasDeviceIcon = document.getElementById('canvasDeviceIcon');
+      const canvasDeviceIconWrap = document.getElementById('canvasDeviceIconWrap');
       const canvasRefreshBtn = document.getElementById('canvasRefreshBtn');
       const canvasOpenTabBtn = document.getElementById('canvasOpenTabBtn');
       const canvasDownloadBtn = document.getElementById('canvasDownloadBtn');
@@ -699,108 +1035,21 @@ Coding Mode Instructions:
       const canvasIframe = document.getElementById('canvasIframe');
       const canvasCodeEditor = document.getElementById('canvasCodeEditor');
 
-      let canvasState = { code: '', lang: 'html', tab: 'preview', mobile: false };
-
-      function buildRunnableHtml(code, lang) {
-        const l = String(lang || 'html').toLowerCase();
-        if (l === 'html' || l === 'htm') {
-          if (/<html[\s>]|<!doctype/i.test(code)) return code;
-          return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-4 font-sans">${code}</body></html>`;
-        }
-        if (l === 'svg') {
-          return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;}</style></head><body>${code}</body></html>`;
-        }
-        if (l === 'css') {
-          return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${code}</style></head><body style="padding:24px;font-family:Inter,sans-serif;"><h2>CSS Preview</h2><p>Style applied to this preview page.</p><button>Sample Button</button></body></html>`;
-        }
-        if (l === 'js' || l === 'javascript') {
-          return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:16px;font-family:ui-monospace,monospace;background:#0f172a;color:#e2e8f0;font-size:13px;white-space:pre-wrap;}</style></head><body><div id="out"></div><script>const out=document.getElementById('out');const orig=console.log;console.log=(...a)=>{out.textContent+=a.map(x=>typeof x==='object'?JSON.stringify(x,null,2):String(x)).join(' ')+'\n';orig(...a);};try{${code}}catch(e){out.textContent+='Error: '+e.message;}<\/script></body></html>`;
-        }
-        return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:16px;font-family:ui-monospace,monospace;background:#181525;color:#f1f5f9;font-size:13px;white-space:pre-wrap;}</style></head><body>${escapeHtml(code)}</body></html>`;
-      }
-
-      function renderCanvasPreview() {
-        canvasIframe.srcdoc = buildRunnableHtml(canvasState.code, canvasState.lang);
-      }
-
-      function updateCanvasTabUI() {
-        const isPrev = canvasState.tab === 'preview';
-        canvasPreviewWrap.classList.toggle('hidden', !isPrev);
-        canvasCodeEditor.classList.toggle('hidden', isPrev);
-        if (isPrev) {
-          canvasTabPreview.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-xs transition-all';
-          canvasTabCode.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
-          renderCanvasPreview();
-        } else {
-          canvasTabCode.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-xs transition-all';
-          canvasTabPreview.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
-        }
-      }
-
-      function openCanvas(code, lang) {
-        canvasState.code = code || '';
-        canvasState.lang = (lang || 'html').toLowerCase();
-        canvasState.tab = 'preview';
-        canvasTitle.textContent = `Canvas • ${canvasState.lang.toUpperCase()}`;
-        canvasCodeEditor.value = canvasState.code;
-        canvasPanel.classList.remove('hidden');
-        updateCanvasTabUI();
-        if (window.lucide) lucide.createIcons();
-      }
-
-      canvasTabPreview.addEventListener('click', () => {
-        canvasState.code = canvasCodeEditor.value;
-        canvasState.tab = 'preview';
-        updateCanvasTabUI();
-      });
-      canvasTabCode.addEventListener('click', () => {
-        canvasState.tab = 'code';
-        canvasCodeEditor.value = canvasState.code;
-        updateCanvasTabUI();
-      });
-      canvasCodeEditor.addEventListener('input', () => {
-        canvasState.code = canvasCodeEditor.value;
-      });
-      canvasRefreshBtn.addEventListener('click', () => {
-        canvasState.code = canvasCodeEditor.value;
-        renderCanvasPreview();
-        showToast('Canvas reloaded!');
-      });
-      canvasDeviceBtn.addEventListener('click', () => {
-        canvasState.mobile = !canvasState.mobile;
-        if (canvasState.mobile) {
-          canvasIframe.style.width = '390px';
-          canvasIframe.style.maxWidth = '100%';
-          canvasIframe.classList.add('shadow-xl', 'rounded-2xl', 'my-3', 'border', 'border-slate-300', 'dark:border-slate-700');
-          canvasDeviceIcon.setAttribute('data-lucide', 'monitor');
-        } else {
-          canvasIframe.style.width = '100%';
-          canvasIframe.classList.remove('shadow-xl', 'rounded-2xl', 'my-3', 'border', 'border-slate-300', 'dark:border-slate-700');
-          canvasDeviceIcon.setAttribute('data-lucide', 'smartphone');
-        }
-        if (window.lucide) lucide.createIcons();
-      });
-      canvasOpenTabBtn.addEventListener('click', () => {
-        const html = buildRunnableHtml(canvasState.code, canvasState.lang);
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank', 'noopener,noreferrer');
-      });
-      canvasDownloadBtn.addEventListener('click', () => {
-        const ext = EXT_MAP[canvasState.lang] || 'html';
-        downloadTextFile(`matameka-canvas.${ext}`, canvasState.code);
-        showToast(`Downloaded matameka-canvas.${ext}`);
-      });
-      canvasCloseBtn.addEventListener('click', () => {
-        canvasPanel.classList.add('hidden');
-      });
-
       let toastTimer = null;
       function showToast(msg) {
         if (toastTimer) clearTimeout(toastTimer);
         toastEl.textContent = msg;
         toastEl.classList.remove('hidden');
         toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function getActiveChat() {
@@ -817,7 +1066,6 @@ Coding Mode Instructions:
       }
 
       function saveChats() {
-        // Trim inline base64 data before persisting so localStorage quota isn't exceeded
         const slim = state.chats.slice(0, 30).map(c => ({
           id: c.id,
           title: c.title,
@@ -835,15 +1083,9 @@ Coding Mode Instructions:
         safeSet(STORAGE_KEYS.activeChatId, state.activeChatId);
       }
 
-      // Sidebar controls
-      function openSidebar() {
-        sidebar.classList.remove('-translate-x-full');
-        sidebarBackdrop.classList.remove('hidden');
-      }
-      function closeSidebar() {
-        sidebar.classList.add('-translate-x-full');
-        sidebarBackdrop.classList.add('hidden');
-      }
+      // Sidebar
+      function openSidebar() { sidebar.classList.add('open'); sidebarBackdrop.classList.remove('hidden'); }
+      function closeSidebar() { sidebar.classList.remove('open'); sidebarBackdrop.classList.add('hidden'); }
       menuBtn.addEventListener('click', openSidebar);
       closeSidebarBtn.addEventListener('click', closeSidebar);
       sidebarBackdrop.addEventListener('click', closeSidebar);
@@ -851,69 +1093,45 @@ Coding Mode Instructions:
       function renderChatList() {
         const sorted = [...state.chats].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         chatCountLabel.textContent = `${sorted.length} ${sorted.length === 1 ? 'chat' : 'chats'}`;
-        chatList.innerHTML = sorted.map(c => {
-          const active = c.id === state.activeChatId;
-          return `
-            <div class="group flex items-center gap-1.5 px-2.5 py-2 rounded-xl cursor-pointer transition-colors ${active ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}" data-chat-id="${escapeHtml(c.id)}">
-              <i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0 opacity-70"></i>
-              <span class="flex-1 text-xs truncate select-chat-span">${escapeHtml(c.title || 'New Chat')}</span>
-              <button type="button" class="delete-chat-btn opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition-all" data-delete-id="${escapeHtml(c.id)}" aria-label="Delete chat">
-                <i data-lucide="x" class="w-3 h-3"></i>
-              </button>
-            </div>
-          `;
-        }).join('');
-        if (window.lucide) lucide.createIcons();
+        chatList.innerHTML = sorted.map(c => `
+          <div class="chat-row ${c.id === state.activeChatId ? 'active' : ''}" data-chat-id="${escapeHtml(c.id)}">
+            ${svgIcon('chat', 14)}
+            <span class="chat-row-title">${escapeHtml(c.title || 'New Chat')}</span>
+            <button type="button" class="delete-chat-btn" data-delete-id="${escapeHtml(c.id)}" aria-label="Delete chat">${svgIcon('x', 13)}</button>
+          </div>
+        `).join('');
       }
-
       chatList.addEventListener('click', (e) => {
         const delBtn = e.target.closest('.delete-chat-btn');
         if (delBtn) {
           e.stopPropagation();
           const id = delBtn.getAttribute('data-delete-id');
           state.chats = state.chats.filter(c => c.id !== id);
-          if (state.chats.length === 0) {
-            state.chats.push({ id: uid(), title: 'New Chat', updatedAt: Date.now(), messages: [] });
-          }
+          if (!state.chats.length) state.chats.push({ id: uid(), title: 'New Chat', updatedAt: Date.now(), messages: [] });
           if (state.activeChatId === id) state.activeChatId = state.chats[0].id;
-          saveChats();
-          renderChatList();
-          renderMessages();
+          saveChats(); renderChatList(); renderMessages();
           return;
         }
         const row = e.target.closest('[data-chat-id]');
         if (row) {
           state.activeChatId = row.getAttribute('data-chat-id');
-          saveChats();
-          renderChatList();
-          renderMessages();
-          closeSidebar();
+          saveChats(); renderChatList(); renderMessages(); closeSidebar();
         }
       });
-
       newChatBtn.addEventListener('click', () => {
-        const newChat = { id: uid(), title: 'New Chat', updatedAt: Date.now(), messages: [] };
-        state.chats.unshift(newChat);
-        state.activeChatId = newChat.id;
+        const c = { id: uid(), title: 'New Chat', updatedAt: Date.now(), messages: [] };
+        state.chats.unshift(c);
+        state.activeChatId = c.id;
         state.pendingAttachments = [];
         renderAttachmentPreviews();
-        saveChats();
-        renderChatList();
-        renderMessages();
-        closeSidebar();
+        saveChats(); renderChatList(); renderMessages(); closeSidebar();
         userInput.focus();
       });
 
       // Theme
       function applyTheme(dark) {
-        if (dark) {
-          document.documentElement.classList.add('dark');
-          themeIcon.setAttribute('data-lucide', 'sun');
-        } else {
-          document.documentElement.classList.remove('dark');
-          themeIcon.setAttribute('data-lucide', 'moon');
-        }
-        if (window.lucide) lucide.createIcons();
+        document.documentElement.classList.toggle('dark', dark);
+        themeIconWrap.innerHTML = svgIcon(dark ? 'sun' : 'moon', 16);
       }
       const initialDark = safeGet(STORAGE_KEYS.theme, '') === 'dark' ||
         (!safeGet(STORAGE_KEYS.theme, '') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -924,16 +1142,7 @@ Coding Mode Instructions:
         safeSet(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
       });
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      // Safe markdown renderer with Copy + Download on code blocks
+      // Markdown
       function renderMarkdown(raw) {
         let text = escapeHtml(raw || '');
         const blocks = [];
@@ -962,25 +1171,17 @@ Coding Mode Instructions:
         text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
         const lines = text.split('\n');
-        let html = '';
-        let inUl = false;
-        let inOl = false;
-        function closeLists() {
+        let html = '', inUl = false, inOl = false;
+        const closeLists = () => {
           if (inUl) { html += '</ul>'; inUl = false; }
           if (inOl) { html += '</ol>'; inOl = false; }
-        }
-        for (let line of lines) {
+        };
+        for (const line of lines) {
           const trimmed = line.trim();
-          if (/^@@CODEBLOCK_\d+@@$/.test(trimmed)) {
-            closeLists();
-            html += trimmed;
-          } else if (/^###\s+/.test(trimmed)) {
-            closeLists();
-            html += `<h3>${trimmed.replace(/^###\s+/, '')}</h3>`;
-          } else if (/^##\s+/.test(trimmed)) {
-            closeLists();
-            html += `<h2>${trimmed.replace(/^##\s+/, '')}</h2>`;
-          } else if (/^[-*]\s+/.test(trimmed)) {
+          if (/^@@CODEBLOCK_\d+@@$/.test(trimmed)) { closeLists(); html += trimmed; }
+          else if (/^###\s+/.test(trimmed)) { closeLists(); html += `<h3>${trimmed.replace(/^###\s+/, '')}</h3>`; }
+          else if (/^##\s+/.test(trimmed)) { closeLists(); html += `<h2>${trimmed.replace(/^##\s+/, '')}</h2>`; }
+          else if (/^[-*]\s+/.test(trimmed)) {
             if (inOl) { html += '</ol>'; inOl = false; }
             if (!inUl) { html += '<ul>'; inUl = true; }
             html += `<li>${trimmed.replace(/^[-*]\s+/, '')}</li>`;
@@ -988,65 +1189,99 @@ Coding Mode Instructions:
             if (inUl) { html += '</ul>'; inUl = false; }
             if (!inOl) { html += '<ol>'; inOl = true; }
             html += `<li>${trimmed.replace(/^\d+\.\s+/, '')}</li>`;
-          } else if (trimmed === '') {
-            closeLists();
-          } else {
-            closeLists();
-            html += `<p>${line}</p>`;
-          }
+          } else if (trimmed === '') { closeLists(); }
+          else { closeLists(); html += `<p>${line}</p>`; }
         }
         closeLists();
-        html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => blocks[Number(idx)] || '');
-        return html;
+        return html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => blocks[Number(idx)] || '');
       }
 
       function copyText(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(() => showToast('Copied!')).catch(() => fallbackCopy(text));
-        } else {
-          fallbackCopy(text);
-        }
+        } else fallbackCopy(text);
       }
       function fallbackCopy(text) {
         const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
         try { document.execCommand('copy'); showToast('Copied!'); } catch (e) { showToast('Could not copy'); }
         document.body.removeChild(ta);
       }
-
       function downloadTextFile(filename, content) {
         const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }
-
       function formatTime(ts) {
         if (!ts) return '';
         try { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
       }
 
-      // Attachment handling
+      // Live Canvas Preview (Zero-CDN runnable HTML builder)
+      function buildRunnableHtml(code, lang) {
+        const l = String(lang || 'html').toLowerCase();
+        if (l === 'html' || l === 'htm') {
+          if (/<html[\s>]|<!doctype/i.test(code)) return code;
+          return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><style>body{margin:0;padding:16px;font-family:system-ui,sans-serif;}</style></head><body>${code}</body></html>`;
+        }
+        if (l === 'svg') {
+          return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;}</style></head><body>${code}</body></html>`;
+        }
+        if (l === 'css') {
+          return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${code}</style></head><body style="padding:24px;font-family:system-ui,sans-serif;"><h2>CSS Preview</h2><p>Style applied to this preview page.</p><button>Sample Button</button></body></html>`;
+        }
+        if (l === 'js' || l === 'javascript') {
+          return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:16px;font-family:ui-monospace,monospace;background:#0f172a;color:#e2e8f0;font-size:13px;white-space:pre-wrap;}</style></head><body><div id="out"></div><script>const out=document.getElementById('out');const orig=console.log;console.log=(...a)=>{out.textContent+=a.map(x=>typeof x==='object'?JSON.stringify(x,null,2):String(x)).join(' ')+'\\n';orig(...a);};try{${code}}catch(e){out.textContent+='Error: '+e.message;}<\/script></body></html>`;
+        }
+        return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:16px;font-family:ui-monospace,monospace;background:#181525;color:#f1f5f9;font-size:13px;white-space:pre-wrap;}</style></head><body>${escapeHtml(code)}</body></html>`;
+      }
+      function renderCanvasPreview() { canvasIframe.srcdoc = buildRunnableHtml(canvasState.code, canvasState.lang); }
+      function updateCanvasTabUI() {
+        const isPrev = canvasState.tab === 'preview';
+        canvasPreviewWrap.classList.toggle('hidden', !isPrev);
+        canvasCodeEditor.classList.toggle('hidden', isPrev);
+        canvasTabPreview.classList.toggle('active', isPrev);
+        canvasTabCode.classList.toggle('active', !isPrev);
+        if (isPrev) renderCanvasPreview();
+      }
+      function openCanvas(code, lang) {
+        canvasState.code = code || '';
+        canvasState.lang = (lang || 'html').toLowerCase();
+        canvasState.tab = 'preview';
+        canvasTitle.textContent = `Canvas • ${canvasState.lang.toUpperCase()}`;
+        canvasCodeEditor.value = canvasState.code;
+        canvasPanel.classList.remove('hidden');
+        updateCanvasTabUI();
+      }
+      canvasTabPreview.addEventListener('click', () => { canvasState.code = canvasCodeEditor.value; canvasState.tab = 'preview'; updateCanvasTabUI(); });
+      canvasTabCode.addEventListener('click', () => { canvasState.tab = 'code'; canvasCodeEditor.value = canvasState.code; updateCanvasTabUI(); });
+      canvasCodeEditor.addEventListener('input', () => { canvasState.code = canvasCodeEditor.value; });
+      canvasRefreshBtn.addEventListener('click', () => { canvasState.code = canvasCodeEditor.value; renderCanvasPreview(); showToast('Canvas reloaded!'); });
+      canvasDeviceBtn.addEventListener('click', () => {
+        canvasState.mobile = !canvasState.mobile;
+        canvasIframe.classList.toggle('mobile-frame', canvasState.mobile);
+        canvasDeviceIconWrap.innerHTML = svgIcon(canvasState.mobile ? 'monitor' : 'phone', 16);
+      });
+      canvasOpenTabBtn.addEventListener('click', () => {
+        const blob = new Blob([buildRunnableHtml(canvasState.code, canvasState.lang)], { type: 'text/html;charset=utf-8' });
+        window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
+      });
+      canvasDownloadBtn.addEventListener('click', () => {
+        const ext = EXT_MAP[canvasState.lang] || 'html';
+        downloadTextFile(`matameka-canvas.${ext}`, canvasState.code);
+        showToast(`Downloaded matameka-canvas.${ext}`);
+      });
+      canvasCloseBtn.addEventListener('click', () => canvasPanel.classList.add('hidden'));
+
+      // Attachments
       function addFiles(files) {
-        const list = Array.from(files || []);
-        list.forEach(file => {
-          if (state.pendingAttachments.length >= 4) {
-            showToast('Maximum 4 files per message');
-            return;
-          }
-          if (file.size > 10 * 1024 * 1024) {
-            showToast(`${file.name} is too large (max 10 MB)`);
-            return;
-          }
+        Array.from(files || []).forEach(file => {
+          if (state.pendingAttachments.length >= 4) { showToast('Maximum 4 files per message'); return; }
+          if (file.size > 10 * 1024 * 1024) { showToast(`${file.name} is too large (max 10 MB)`); return; }
           const reader = new FileReader();
           reader.onload = () => {
             const dataUrl = String(reader.result || '');
@@ -1054,9 +1289,7 @@ Coding Mode Instructions:
             const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
             const mimeType = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'text/plain');
             state.pendingAttachments.push({
-              name: file.name,
-              mimeType,
-              base64,
+              name: file.name, mimeType, base64,
               isImage: mimeType.startsWith('image/'),
               previewUrl: mimeType.startsWith('image/') ? dataUrl : '',
             });
@@ -1065,63 +1298,43 @@ Coding Mode Instructions:
           reader.readAsDataURL(file);
         });
       }
-
       function renderAttachmentPreviews() {
-        if (state.pendingAttachments.length === 0) {
+        if (!state.pendingAttachments.length) {
           attachmentPreviewBar.classList.add('hidden');
           attachmentPreviewBar.innerHTML = '';
           return;
         }
         attachmentPreviewBar.classList.remove('hidden');
         attachmentPreviewBar.innerHTML = state.pendingAttachments.map((a, idx) => `
-          <div class="relative flex items-center gap-2 pl-2 pr-7 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs max-w-[200px]">
-            ${a.isImage && a.previewUrl
-              ? `<img src="${a.previewUrl}" alt="${escapeHtml(a.name)}" class="w-7 h-7 rounded-lg object-cover shrink-0" />`
-              : `<i data-lucide="file-text" class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0"></i>`}
-            <span class="truncate text-slate-700 dark:text-slate-200">${escapeHtml(a.name)}</span>
-            <button type="button" class="remove-attach-btn absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-rose-500" data-idx="${idx}" aria-label="Remove attachment">
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
+          <div class="preview-chip">
+            ${a.isImage && a.previewUrl ? `<img src="${a.previewUrl}" alt="${escapeHtml(a.name)}" />` : svgIcon('file', 14)}
+            <span>${escapeHtml(a.name)}</span>
+            <button type="button" class="remove-attach-btn" data-idx="${idx}" aria-label="Remove">${svgIcon('x', 13)}</button>
           </div>
         `).join('');
-        if (window.lucide) lucide.createIcons();
       }
-
       attachBtn.addEventListener('click', () => fileInput.click());
-      fileInput.addEventListener('change', (e) => {
-        addFiles(e.target.files);
-        fileInput.value = '';
-      });
+      fileInput.addEventListener('change', (e) => { addFiles(e.target.files); fileInput.value = ''; });
       attachmentPreviewBar.addEventListener('click', (e) => {
         const btn = e.target.closest('.remove-attach-btn');
         if (!btn) return;
         state.pendingAttachments.splice(Number(btn.getAttribute('data-idx')), 1);
         renderAttachmentPreviews();
       });
-
-      // Drag and drop files
-      ['dragover', 'dragenter'].forEach(ev => {
-        dropZone.addEventListener(ev, (e) => { e.preventDefault(); });
-      });
+      ['dragover', 'dragenter'].forEach(ev => dropZone.addEventListener(ev, (e) => e.preventDefault()));
       dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-          addFiles(e.dataTransfer.files);
-          showToast('File attached!');
+          addFiles(e.dataTransfer.files); showToast('File attached!');
         }
       });
-
-      // Paste image directly from clipboard
       userInput.addEventListener('paste', (e) => {
         const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
         const imgFiles = items.filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
-        if (imgFiles.length > 0) {
-          addFiles(imgFiles);
-          showToast('Image attached!');
-        }
+        if (imgFiles.length) { addFiles(imgFiles); showToast('Image attached!'); }
       });
 
-      // Voice Input (SpeechRecognition)
+      // Voice input
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRec) {
         recognition = new SpeechRec();
@@ -1130,360 +1343,240 @@ Coding Mode Instructions:
         recognition.lang = 'en-US';
         let baseText = '';
         recognition.onstart = () => {
-          isListening = true;
-          baseText = userInput.value;
-          micBtn.classList.add('mic-active', 'bg-rose-600', 'text-white');
-          micBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
-          showToast('Listening... speak now');
+          isListening = true; baseText = userInput.value;
+          micBtn.classList.add('mic-active'); showToast('Listening... speak now');
         };
         recognition.onresult = (e) => {
-          let transcript = '';
-          for (let i = 0; i < e.results.length; i++) {
-            transcript += e.results[i][0].transcript;
-          }
-          userInput.value = (baseText ? baseText + ' ' : '') + transcript;
+          let t = '';
+          for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+          userInput.value = (baseText ? baseText + ' ' : '') + t;
           autoResizeTextarea();
         };
-        recognition.onerror = () => {
-          stopMicUI();
-          showToast('Voice input could not start');
-        };
-        recognition.onend = () => stopMicUI();
-      }
-      function stopMicUI() {
-        isListening = false;
-        micBtn.classList.remove('mic-active', 'bg-rose-600', 'text-white');
-        micBtn.classList.add('text-slate-500', 'dark:text-slate-400');
+        recognition.onerror = () => { isListening = false; micBtn.classList.remove('mic-active'); showToast('Voice input could not start'); };
+        recognition.onend = () => { isListening = false; micBtn.classList.remove('mic-active'); };
       }
       micBtn.addEventListener('click', () => {
-        if (!recognition) {
-          showToast('Voice input is not supported in this browser');
-          return;
-        }
-        if (isListening) {
-          try { recognition.stop(); } catch (e) {}
-          stopMicUI();
-        } else {
-          try { recognition.start(); } catch (e) { showToast('Could not access microphone'); }
-        }
+        if (!recognition) { showToast('Voice input not supported in this browser'); return; }
+        if (isListening) { try { recognition.stop(); } catch (e) {} }
+        else { try { recognition.start(); } catch (e) { showToast('Could not access microphone'); } }
       });
 
-      // Text-to-Speech (Read Aloud)
+      // Read aloud
       function toggleSpeak(idx, text) {
-        if (!('speechSynthesis' in window)) {
-          showToast('Read aloud not supported in this browser');
-          return;
-        }
-        if (state.speakingIdx === idx) {
-          window.speechSynthesis.cancel();
-          state.speakingIdx = -1;
-          renderMessages();
-          return;
-        }
+        if (!('speechSynthesis' in window)) { showToast('Read aloud not supported'); return; }
+        if (state.speakingIdx === idx) { window.speechSynthesis.cancel(); state.speakingIdx = -1; renderMessages(); return; }
         window.speechSynthesis.cancel();
         const plain = text.replace(/```[\s\S]*?```/g, ' code block omitted ').replace(/[*`#]/g, '');
-        const utter = new SpeechSynthesisUtterance(plain);
-        utter.onend = () => { state.speakingIdx = -1; renderMessages(); };
-        utter.onerror = () => { state.speakingIdx = -1; renderMessages(); };
-        state.speakingIdx = idx;
-        renderMessages();
-        window.speechSynthesis.speak(utter);
+        const u = new SpeechSynthesisUtterance(plain);
+        u.onend = () => { state.speakingIdx = -1; renderMessages(); };
+        u.onerror = () => { state.speakingIdx = -1; renderMessages(); };
+        state.speakingIdx = idx; renderMessages();
+        window.speechSynthesis.speak(u);
       }
 
-      // Mode & Web Search UI
+      // Mode & status UI
       function updateModeUI() {
-        const inactive = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
-        modeChatBtn.className = inactive;
-        modeCodeBtn.className = inactive;
-        modeImageBtn.className = inactive;
-        aspectRatioSelect.classList.add('hidden');
-        webSearchToggle.classList.remove('hidden');
+        modeChatBtn.className = 'seg-btn' + (state.mode === 'chat' ? ' active-chat' : '');
+        modeCodeBtn.className = 'seg-btn' + (state.mode === 'coding' ? ' active-coding' : '');
+        modeImageBtn.className = 'seg-btn' + (state.mode === 'image' ? ' active-image' : '');
+        aspectRatioSelect.classList.toggle('hidden', state.mode !== 'image');
+        webSearchToggle.classList.toggle('hidden', state.mode === 'image');
+        webSearchToggle.classList.toggle('on', state.webSearch);
 
         if (state.mode === 'coding') {
-          modeCodeBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white shadow-xs transition-all';
           modeHint.textContent = `Coding Mode • up to ${state.maxTokens.toLocaleString()} tokens`;
           userInput.placeholder = 'Ask Matameka to write, debug, or review code...';
         } else if (state.mode === 'image') {
-          modeImageBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-pink-600 text-white shadow-xs transition-all';
-          aspectRatioSelect.classList.remove('hidden');
-          webSearchToggle.classList.add('hidden');
-          modeHint.textContent = `Image Mode • ${state.aspectRatio} (attach image to edit)`;
-          userInput.placeholder = 'Describe the image you want Matameka to generate...';
+          modeHint.textContent = `Image Mode • ${state.aspectRatio} (Singlish/Sinhala auto-translate)`;
+          userInput.placeholder = 'Describe the image (Singlish, Sinhala, or English)...';
         } else {
-          modeChatBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-xs transition-all';
           modeHint.textContent = 'Chat Mode • Shift + Enter for new line';
           userInput.placeholder = 'Message Matameka... (Enter to send)';
         }
-
-        if (state.webSearch) {
-          webSearchToggle.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-blue-600 border border-blue-600 text-white shadow-xs transition-all';
-        } else {
-          webSearchToggle.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-300/70 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400 transition-all';
-        }
       }
-
-      modeChatBtn.addEventListener('click', () => {
-        state.mode = 'chat';
-        safeSet(STORAGE_KEYS.mode, 'chat');
-        updateModeUI();
-        showToast('Chat Mode on!');
-      });
-      modeCodeBtn.addEventListener('click', () => {
-        state.mode = 'coding';
-        safeSet(STORAGE_KEYS.mode, 'coding');
-        updateModeUI();
-        showToast(`Coding Mode on! (max ${state.maxTokens.toLocaleString()} tokens)`);
-      });
-      modeImageBtn.addEventListener('click', () => {
-        state.mode = 'image';
-        safeSet(STORAGE_KEYS.mode, 'image');
-        updateModeUI();
-        showToast('Image Generation Mode on!');
-      });
-      aspectRatioSelect.addEventListener('change', () => {
-        state.aspectRatio = aspectRatioSelect.value;
-        updateModeUI();
-      });
-      webSearchToggle.addEventListener('click', () => {
-        state.webSearch = !state.webSearch;
-        safeSet(STORAGE_KEYS.webSearch, String(state.webSearch));
-        updateModeUI();
-        showToast(state.webSearch ? 'Web Search enabled' : 'Web Search off');
-      });
+      modeChatBtn.addEventListener('click', () => { state.mode = 'chat'; safeSet(STORAGE_KEYS.mode, 'chat'); updateModeUI(); showToast('Chat Mode on!'); });
+      modeCodeBtn.addEventListener('click', () => { state.mode = 'coding'; safeSet(STORAGE_KEYS.mode, 'coding'); updateModeUI(); showToast(`Coding Mode on! (max ${state.maxTokens.toLocaleString()} tokens)`); });
+      modeImageBtn.addEventListener('click', () => { state.mode = 'image'; safeSet(STORAGE_KEYS.mode, 'image'); updateModeUI(); showToast('Image Mode on!'); });
+      aspectRatioSelect.addEventListener('change', () => { state.aspectRatio = aspectRatioSelect.value; updateModeUI(); });
+      webSearchToggle.addEventListener('click', () => { state.webSearch = !state.webSearch; safeSet(STORAGE_KEYS.webSearch, String(state.webSearch)); updateModeUI(); showToast(state.webSearch ? 'Web Search enabled' : 'Web Search off'); });
 
       function updateStatusUI() {
         modelSubtitle.textContent = `Friendly AI buddy • ${state.model}`;
-        if (state.apiKey && state.apiKey.trim().length > 10) {
-          statusDot.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 shrink-0';
-          statusDot.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Ready</span>';
-          keyBanner.classList.add('hidden');
-        } else {
-          statusDot.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 shrink-0';
-          statusDot.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>No API Key</span>';
-          keyBanner.classList.remove('hidden');
-        }
+        const ready = state.apiKey && state.apiKey.length > 10;
+        statusDot.classList.toggle('ready', ready);
+        statusText.textContent = ready ? 'Ready' : 'No API Key';
+        keyBanner.classList.toggle('hidden', ready);
       }
 
-      // Render messages
+      // Messages render
       function renderMessages() {
-        const chat = getActiveChat();
-        const messages = chat.messages || [];
-        if (messages.length === 0) {
+        const messages = getActiveChat().messages || [];
+        if (!messages.length) {
           welcomeState.classList.remove('hidden');
           messagesList.innerHTML = '';
           return;
         }
         welcomeState.classList.add('hidden');
-
         messagesList.innerHTML = messages.map((m, idx) => {
-          const isUser = m.role === 'user';
-          const isError = Boolean(m.isError);
-          if (isUser) {
+          if (m.role === 'user') {
             const attachHtml = (m.attachments && m.attachments.length)
-              ? `<div class="flex flex-wrap gap-1.5 justify-end mb-1.5">` +
-                m.attachments.map(a => a.isImage && a.previewUrl
-                  ? `<img src="${a.previewUrl}" alt="${escapeHtml(a.name)}" class="w-28 h-28 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs" />`
-                  : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300 text-[11px] font-medium"><i data-lucide="file-text" class="w-3 h-3"></i>${escapeHtml(a.name)}</span>`
-                ).join('') + `</div>`
+              ? `<div class="attach-row-user">${m.attachments.map(a => a.isImage && a.previewUrl
+                  ? `<img class="attach-img-user" src="${a.previewUrl}" alt="${escapeHtml(a.name)}" />`
+                  : `<span class="attach-pill">${svgIcon('file', 12)}${escapeHtml(a.name)}</span>`).join('')}</div>`
               : '';
             return `
-              <div class="flex justify-end msg-enter">
-                <div class="max-w-[85%] sm:max-w-[75%] flex flex-col items-end">
+              <div class="msg-row user">
+                <div class="msg-col">
                   ${attachHtml}
-                  ${m.text ? `<div class="px-4 py-2.5 rounded-2xl rounded-br-sm bg-brand-600 text-white text-sm sm:text-[15px] leading-relaxed shadow-sm whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div>` : ''}
-                  <span class="mt-1 px-1 text-[10px] text-slate-400">${formatTime(m.ts)}</span>
+                  ${m.text ? `<div class="bubble user">${escapeHtml(m.text)}</div>` : ''}
+                  <div class="msg-meta">${formatTime(m.ts)}</div>
                 </div>
-              </div>
-            `;
+              </div>`;
           }
-
           const isLast = idx === messages.length - 1;
-          const bubbleClass = isError
-            ? 'bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300'
-            : 'bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100';
-
-          const sourcesHtml = (m.sources && m.sources.length)
-            ? `<div class="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex flex-wrap gap-1.5">` +
-              m.sources.slice(0, 5).map(src =>
-                `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 text-[10px] font-medium hover:underline"><i data-lucide="external-link" class="w-2.5 h-2.5"></i>${escapeHtml(src.title)}</a>`
-              ).join('') + `</div>`
+          const isErr = Boolean(m.isError);
+          const imgsHtml = (m.generatedImages && m.generatedImages.length)
+            ? m.generatedImages.map((img, gIdx) => img.dataUrl
+                ? `<div class="gen-img-card"><img src="${img.dataUrl}" alt="Generated by Matameka" /><button type="button" class="img-download-btn" data-msg-idx="${idx}" data-img-idx="${gIdx}">${svgIcon('download', 13)}<span>Download</span></button></div>`
+                : `<div class="helper" style="margin-top:6px;">Generated image (from previous session).</div>`
+              ).join('')
             : '';
-
+          const srcHtml = (m.sources && m.sources.length)
+            ? `<div class="sources-row">${m.sources.slice(0, 5).map(s => `<a class="source-chip" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${svgIcon('external', 11)}${escapeHtml(s.title)}</a>`).join('')}</div>`
+            : '';
           return `
-            <div class="flex items-end gap-2.5 msg-enter">
-              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-teal-500 flex items-center justify-center shrink-0 mb-5 shadow-xs">
-                <svg viewBox="0 0 36 36" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <div class="msg-row bot">
+              <div class="avatar-sm">
+                <svg viewBox="0 0 36 36" width="20" height="20" fill="none" aria-hidden="true">
                   <rect x="6" y="10" width="24" height="18" rx="8" fill="white" fill-opacity="0.95"/>
                   <circle cx="13.5" cy="18.5" r="2.2" fill="#5b21b6"/>
                   <circle cx="22.5" cy="18.5" r="2.2" fill="#5b21b6"/>
                   <path d="M14.5 23C15.6 24.2 16.8 24.8 18 24.8C19.2 24.8 20.4 24.2 21.5 23" stroke="#0d9488" stroke-width="2" stroke-linecap="round"/>
                 </svg>
               </div>
-              <div class="max-w-[85%] sm:max-w-[80%] min-w-0">
-                <div class="px-4 py-2.5 rounded-2xl rounded-bl-sm ${bubbleClass} text-sm sm:text-[15px] leading-relaxed shadow-xs prose-msg break-words">
-                  ${m.text ? (isError ? escapeHtml(m.text) : renderMarkdown(m.text)) : ''}
-                  ${(m.generatedImages && m.generatedImages.length) ? `<div class="mt-2 space-y-2">` + m.generatedImages.map((img, gIdx) => img.dataUrl
-                    ? `<div class="relative group/img rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
-                         <img src="${img.dataUrl}" alt="Generated by Matameka" class="max-w-full h-auto rounded-2xl block" />
-                         <button type="button" class="img-download-btn absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-semibold backdrop-blur-xs shadow-md transition-colors" data-msg-idx="${idx}" data-img-idx="${gIdx}">
-                           <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Download</span>
-                         </button>
-                       </div>`
-                    : `<div class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs text-slate-500">Generated image (from previous session — not stored in browser cache).</div>`
-                  ).join('') + `</div>` : ''}
-                  ${sourcesHtml}
+              <div class="msg-col">
+                <div class="bubble ${isErr ? 'error' : 'bot'} prose-msg">
+                  ${m.text ? (isErr ? escapeHtml(m.text) : renderMarkdown(m.text)) : ''}
+                  ${imgsHtml}
+                  ${srcHtml}
                 </div>
-                <div class="mt-1 px-1 flex flex-wrap items-center gap-3 text-[10px] text-slate-400">
+                <div class="msg-meta">
                   <span>Matameka • ${formatTime(m.ts)}</span>
-                  ${!isError ? `
-                    <button type="button" class="copy-msg-btn hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-0.5" data-idx="${idx}"><i data-lucide="copy" class="w-3 h-3"></i><span>Copy</span></button>
-                    <button type="button" class="speak-msg-btn hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-0.5 ${state.speakingIdx === idx ? 'text-brand-600 dark:text-brand-400 font-semibold' : ''}" data-idx="${idx}"><i data-lucide="${state.speakingIdx === idx ? 'volume-x' : 'volume-2'}" class="w-3 h-3"></i><span>${state.speakingIdx === idx ? 'Stop' : 'Listen'}</span></button>
-                  ` : ''}
-                  ${isLast ? `<button type="button" class="regen-msg-btn hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-0.5"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>Retry</span></button>` : ''}
+                  ${!isErr ? `<button type="button" class="msg-action copy-msg-btn" data-idx="${idx}">${svgIcon('copy', 12)}<span>Copy</span></button>
+                  <button type="button" class="msg-action speak-msg-btn ${state.speakingIdx === idx ? 'active' : ''}" data-idx="${idx}">${svgIcon(state.speakingIdx === idx ? 'volumeX' : 'volume', 12)}<span>${state.speakingIdx === idx ? 'Stop' : 'Listen'}</span></button>` : ''}
+                  ${isLast ? `<button type="button" class="msg-action regen-msg-btn">${svgIcon('refresh', 12)}<span>Retry</span></button>` : ''}
                 </div>
               </div>
-            </div>
-          `;
+            </div>`;
         }).join('');
-
-        if (window.lucide) lucide.createIcons();
-        scrollToBottom();
+        requestAnimationFrame(() => { chatContainer.scrollTop = chatContainer.scrollHeight; });
       }
 
-      // Delegation for message actions
       messagesList.addEventListener('click', (e) => {
-        const codeCanvasBtn = e.target.closest('.code-canvas-btn');
-        if (codeCanvasBtn) {
-          const wrap = codeCanvasBtn.closest('.code-block-wrap');
-          const lang = (wrap?.getAttribute('data-lang') || 'html').toLowerCase();
-          const codeEl = wrap ? wrap.querySelector('pre code') : null;
-          if (codeEl) openCanvas(codeEl.textContent || '', lang);
+        const cBtn = e.target.closest('.code-canvas-btn');
+        if (cBtn) {
+          const wrap = cBtn.closest('.code-block-wrap');
+          const el = wrap?.querySelector('pre code');
+          if (el) openCanvas(el.textContent || '', wrap.getAttribute('data-lang') || 'html');
           return;
         }
-        const codeCopyBtn = e.target.closest('.code-copy-btn');
-        if (codeCopyBtn) {
-          const wrap = codeCopyBtn.closest('.code-block-wrap');
-          const codeEl = wrap ? wrap.querySelector('pre code') : null;
-          if (codeEl) {
-            copyText(codeEl.textContent || '');
-            codeCopyBtn.textContent = 'Copied!';
-            setTimeout(() => { codeCopyBtn.textContent = 'Copy'; }, 1400);
+        const cpCode = e.target.closest('.code-copy-btn');
+        if (cpCode) {
+          const el = cpCode.closest('.code-block-wrap')?.querySelector('pre code');
+          if (el) {
+            copyText(el.textContent || '');
+            cpCode.textContent = 'Copied!';
+            setTimeout(() => { cpCode.textContent = 'Copy'; }, 1400);
           }
           return;
         }
-        const codeDlBtn = e.target.closest('.code-download-btn');
-        if (codeDlBtn) {
-          const wrap = codeDlBtn.closest('.code-block-wrap');
-          const lang = (wrap?.getAttribute('data-lang') || 'txt').toLowerCase();
-          const codeEl = wrap ? wrap.querySelector('pre code') : null;
-          if (codeEl) {
-            const ext = EXT_MAP[lang] || 'txt';
-            downloadTextFile(`matameka-code.${ext}`, codeEl.textContent || '');
-            showToast(`Downloaded matameka-code.${ext}`);
-          }
+        const dlCode = e.target.closest('.code-download-btn');
+        if (dlCode) {
+          const wrap = dlCode.closest('.code-block-wrap');
+          const el = wrap?.querySelector('pre code');
+          const ext = EXT_MAP[(wrap?.getAttribute('data-lang') || 'txt').toLowerCase()] || 'txt';
+          if (el) { downloadTextFile(`matameka-code.${ext}`, el.textContent || ''); showToast(`Downloaded matameka-code.${ext}`); }
           return;
         }
-        const imgDlBtn = e.target.closest('.img-download-btn');
-        if (imgDlBtn) {
-          const msg = getActiveChat().messages[Number(imgDlBtn.getAttribute('data-msg-idx'))];
-          const img = msg?.generatedImages?.[Number(imgDlBtn.getAttribute('data-img-idx'))];
+        const imgDl = e.target.closest('.img-download-btn');
+        if (imgDl) {
+          const img = getActiveChat().messages[Number(imgDl.getAttribute('data-msg-idx'))]?.generatedImages?.[Number(imgDl.getAttribute('data-img-idx'))];
           if (img && img.dataUrl) {
-            const ext = (img.mimeType || 'image/png').includes('jpeg') ? 'jpg' : 'png';
             const a = document.createElement('a');
             a.href = img.dataUrl;
-            a.download = `matameka-image-${Date.now()}.${ext}`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            a.download = `matameka-image-${Date.now()}.${(img.mimeType || '').includes('jpeg') ? 'jpg' : 'png'}`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
             showToast('Image downloaded!');
           }
           return;
         }
-        const copyBtn = e.target.closest('.copy-msg-btn');
-        if (copyBtn) {
-          const msg = getActiveChat().messages[Number(copyBtn.getAttribute('data-idx'))];
-          if (msg) copyText(msg.text);
-          return;
-        }
-        const speakBtn = e.target.closest('.speak-msg-btn');
-        if (speakBtn) {
-          const idx = Number(speakBtn.getAttribute('data-idx'));
-          const msg = getActiveChat().messages[idx];
-          if (msg) toggleSpeak(idx, msg.text);
-          return;
-        }
-        const regenBtn = e.target.closest('.regen-msg-btn');
-        if (regenBtn && !state.isLoading) {
+        const cpMsg = e.target.closest('.copy-msg-btn');
+        if (cpMsg) { const m = getActiveChat().messages[Number(cpMsg.getAttribute('data-idx'))]; if (m) copyText(m.text); return; }
+        const spk = e.target.closest('.speak-msg-btn');
+        if (spk) { const idx = Number(spk.getAttribute('data-idx')); const m = getActiveChat().messages[idx]; if (m) toggleSpeak(idx, m.text); return; }
+        if (e.target.closest('.regen-msg-btn') && !state.isLoading) {
           const chat = getActiveChat();
           if (chat.messages.length && chat.messages[chat.messages.length - 1].role === 'model') {
-            chat.messages.pop();
-            generateReply(chat);
+            chat.messages.pop(); generateReply(chat);
           }
         }
       });
 
-      function scrollToBottom() {
-        requestAnimationFrame(() => { chatContainer.scrollTop = chatContainer.scrollHeight; });
+      // Gemini API helpers (Streaming SSE + Unary + Image Prompt Translator + Auto-Fallback)
+      async function requestGeminiModel(apiKey, model, body, signal) {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanApiKey(apiKey) },
+          body: JSON.stringify(body), signal,
+        });
+        let data = {};
+        try { data = await resp.json(); } catch (e) {}
+        if (!resp.ok) { const err = new Error(data?.error?.message || `Request failed (${resp.status})`); err.status = resp.status; throw err; }
+        const cand = data?.candidates?.[0] || {};
+        const reply = (cand?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+        const sources = (cand?.groundingMetadata?.groundingChunks || []).filter(c => c.web?.uri).map(c => ({ title: c.web.title || c.web.uri.replace(/^https?:\/\//, '').slice(0, 32), url: c.web.uri }));
+        if (!reply) {
+          if (cand.finishReason === 'SAFETY') { const err = new Error('Response paused by safety filters.'); err.noFallback = true; throw err; }
+          throw new Error('Matameka returned an empty response.');
+        }
+        return { reply, sources };
       }
 
-      // Gemini API streaming SSE helper (renders code & text live as it arrives)
       async function streamGeminiModel(apiKey, model, body, signal, onChunk) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
-        const resp = await fetch(endpoint, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': cleanApiKey(apiKey),
-          },
-          body: JSON.stringify(body),
-          signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanApiKey(apiKey) },
+          body: JSON.stringify(body), signal,
         });
         if (!resp.ok) {
-          let data = {};
-          try { data = await resp.json(); } catch (e) {}
+          let data = {}; try { data = await resp.json(); } catch (e) {}
           const err = new Error(data?.error?.message || `Request failed (${resp.status})`);
-          err.status = resp.status;
-          throw err;
+          err.status = resp.status; throw err;
         }
-        if (!resp.body || !resp.body.getReader) {
-          return requestGeminiModel(apiKey, model, body, signal);
-        }
-
+        if (!resp.body || !resp.body.getReader) return requestGeminiModel(apiKey, model, body, signal);
         const reader = resp.body.getReader();
         const decoder = new TextDecoder('utf-8');
-        let buffer = '';
-        let fullText = '';
+        let buffer = '', fullText = '', finishReason = '';
         const sourcesMap = new Map();
-        let finishReason = '';
-
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop() || '';
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
+          for (const raw of lines) {
+            const line = raw.trim();
             if (!line.startsWith('data:')) continue;
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr || jsonStr === '[DONE]') continue;
-            let chunk = {};
-            try { chunk = JSON.parse(jsonStr); } catch (e) { continue; }
+            const js = line.slice(5).trim();
+            if (!js || js === '[DONE]') continue;
+            let chunk = {}; try { chunk = JSON.parse(js); } catch (e) { continue; }
             const cand = chunk?.candidates?.[0];
             if (!cand) continue;
             if (cand.finishReason) finishReason = cand.finishReason;
-            const parts = cand?.content?.parts || [];
-            let added = '';
-            parts.forEach(p => {
-              if (typeof p.text === 'string' && !p.thought) added += p.text;
-            });
-            const chunks = cand?.groundingMetadata?.groundingChunks || [];
-            chunks.forEach(ch => {
-              if (ch.web && ch.web.uri && !sourcesMap.has(ch.web.uri)) {
-                sourcesMap.set(ch.web.uri, {
-                  title: ch.web.title || ch.web.uri.replace(/^https?:\/\//, '').slice(0, 32),
-                  url: ch.web.uri,
-                });
+            const added = (cand?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
+            (cand?.groundingMetadata?.groundingChunks || []).forEach(ch => {
+              if (ch.web?.uri && !sourcesMap.has(ch.web.uri)) {
+                sourcesMap.set(ch.web.uri, { title: ch.web.title || ch.web.uri.replace(/^https?:\/\//, '').slice(0, 32), url: ch.web.uri });
               }
             });
             if (added) {
@@ -1492,343 +1585,161 @@ Coding Mode Instructions:
             }
           }
         }
-
         const reply = fullText.trim();
         if (!reply) {
-          if (finishReason === 'SAFETY') {
-            const err = new Error('Response was paused due to safety filters. Try rephrasing.');
-            err.noFallback = true;
-            throw err;
-          }
-          throw new Error('Matameka returned an empty response. Please try again.');
+          if (finishReason === 'SAFETY') { const err = new Error('Response paused by safety filters.'); err.noFallback = true; throw err; }
+          throw new Error('Matameka returned an empty response.');
         }
         return { reply, sources: Array.from(sourcesMap.values()) };
       }
 
-      // Gemini API request helpers
-      async function requestGeminiModel(apiKey, model, body, signal) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-        const resp = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': cleanApiKey(apiKey),
-          },
-          body: JSON.stringify(body),
-          signal,
-        });
-        let data = {};
-        try { data = await resp.json(); } catch (e) {}
-        if (!resp.ok) {
-          const errMsg = data?.error?.message || `Request failed (${resp.status})`;
-          const err = new Error(errMsg);
-          err.status = resp.status;
-          throw err;
-        }
-        const cand = data?.candidates?.[0] || {};
-        const parts = cand?.content?.parts || [];
-        const reply = parts
-          .filter(p => typeof p.text === 'string' && !p.thought)
-          .map(p => p.text)
-          .join('')
-          .trim();
-
-        const chunks = cand?.groundingMetadata?.groundingChunks || [];
-        const sources = [];
-        chunks.forEach(ch => {
-          if (ch.web && ch.web.uri) {
-            sources.push({ title: ch.web.title || ch.web.uri.replace(/^https?:\/\//, '').slice(0, 32), url: ch.web.uri });
-          }
-        });
-
-        if (!reply) {
-          if (cand.finishReason === 'SAFETY') {
-            const err = new Error('Response was paused due to safety filters. Try rephrasing.');
-            err.noFallback = true;
-            throw err;
-          }
-          throw new Error('Matameka returned an empty response. Please try again.');
-        }
-        return { reply, sources };
-      }
-
       async function callGeminiAPI(apiKey, preferredModel, systemPrompt, history, useSearch, signal, onChunk) {
-        const contents = history
-          .filter(m => !m.isError)
-          .slice(-24)
-          .map(m => {
-            const parts = [];
-            if (m.attachments && m.attachments.length) {
-              m.attachments.forEach(a => {
-                if (a.base64) {
-                  parts.push({ inlineData: { mimeType: a.mimeType, data: a.base64 } });
-                }
-              });
-            }
-            if (m.text) parts.push({ text: m.text });
-            if (parts.length === 0) parts.push({ text: 'Analyze the attached file.' });
-            return { role: m.role === 'user' ? 'user' : 'model', parts };
-          });
-
+        const contents = history.filter(m => !m.isError).slice(-24).map(m => {
+          const parts = [];
+          (m.attachments || []).forEach(a => { if (a.base64) parts.push({ inlineData: { mimeType: a.mimeType, data: a.base64 } }); });
+          if (m.text) parts.push({ text: m.text });
+          if (!parts.length) parts.push({ text: 'Analyze the attached file.' });
+          return { role: m.role === 'user' ? 'user' : 'model', parts };
+        });
         const isCoding = state.mode === 'coding';
-        const effectiveMaxTokens = isCoding ? state.maxTokens : Math.max(2048, Math.min(state.maxTokens, 4096));
-        const effectivePrompt = isCoding
-          ? `${(systemPrompt || DEFAULT_SYSTEM_PROMPT).trim()}${CODING_SYSTEM_ADDON}`
-          : (systemPrompt || '').trim();
-
+        const effectivePrompt = isCoding ? `${(systemPrompt || DEFAULT_SYSTEM_PROMPT).trim()}${CODING_SYSTEM_ADDON}` : (systemPrompt || '').trim();
         const body = {
           contents,
-          generationConfig: {
-            temperature: isCoding ? 0.25 : 0.85,
-            maxOutputTokens: effectiveMaxTokens,
-          },
+          generationConfig: { temperature: isCoding ? 0.25 : 0.85, maxOutputTokens: isCoding ? state.maxTokens : Math.max(2048, Math.min(state.maxTokens, 4096)) },
         };
         if (effectivePrompt) body.systemInstruction = { parts: [{ text: effectivePrompt }] };
         if (useSearch) body.tools = [{ googleSearch: {} }];
 
-        const modelsToTry = [preferredModel, ...FALLBACK_MODELS.filter(m => m !== preferredModel)];
+        const models = [preferredModel, ...FALLBACK_MODELS.filter(m => m !== preferredModel)];
         let lastErr = null;
-        for (let i = 0; i < modelsToTry.length; i++) {
-          const model = modelsToTry[i];
+        for (const model of models) {
           try {
-            const res = onChunk
-              ? await streamGeminiModel(apiKey, model, body, signal, onChunk)
-              : await requestGeminiModel(apiKey, model, body, signal);
+            const res = onChunk ? await streamGeminiModel(apiKey, model, body, signal, onChunk) : await requestGeminiModel(apiKey, model, body, signal);
             return { ...res, usedModel: model, fallbackUsed: model !== preferredModel };
           } catch (err) {
             if (err.name === 'AbortError') throw err;
             lastErr = err;
             const msg = String(err.message || '').toLowerCase();
-            // Retry without search tool if a model rejects it
             if (useSearch && (msg.includes('search') || msg.includes('tool'))) {
               delete body.tools;
               try {
-                const resNoTool = await requestGeminiModel(apiKey, model, body, signal);
-                return { ...resNoTool, usedModel: model, fallbackUsed: model !== preferredModel };
+                const res2 = onChunk ? await streamGeminiModel(apiKey, model, body, signal, onChunk) : await requestGeminiModel(apiKey, model, body, signal);
+                return { ...res2, usedModel: model, fallbackUsed: model !== preferredModel };
               } catch (e2) { lastErr = e2; }
             }
-            const isRetryable = !err.noFallback && (
-              err.status === 503 || err.status === 429 || err.status === 500 ||
-              msg.includes('high demand') || msg.includes('overloaded') ||
-              msg.includes('temporarily') || msg.includes('capacity')
-            );
-            if (!isRetryable) throw err;
+            const retryable = !err.noFallback && (err.status === 503 || err.status === 429 || err.status === 500 || msg.includes('high demand') || msg.includes('overloaded') || msg.includes('temporarily') || msg.includes('capacity'));
+            if (!retryable) throw err;
           }
         }
-        throw lastErr || new Error('All models are temporarily busy. Please try again in a moment.');
+        throw lastErr || new Error('All models are temporarily busy.');
       }
 
-      // Translate Singlish / Sinhala / rough text to a clear English image prompt
       async function translateImagePromptToEnglish(apiKey, rawPrompt, hasRefImage, signal) {
         const text = String(rawPrompt || '').trim();
         if (!text) return 'Create a beautiful, high quality illustration.';
         const sys = hasRefImage
-          ? 'Translate the user image-editing request (which may be in Singlish, Sinhala Unicode, or English) into one concise, accurate English image-editing instruction. Keep ONLY the exact edit/subject requested—do not invent unrequested objects or animals. Output ONLY the English prompt.'
-          : 'Translate the user image request (which may be in Singlish, Sinhala Unicode, or English) into one clear, vivid, faithful English image-generation prompt. Keep ONLY the exact subject the user asked for (for example "baby kenek" means a human baby, NOT an animal). Do not add unrequested subjects. Output ONLY the English prompt.';
-        const body = {
-          systemInstruction: { parts: [{ text: sys }] },
-          contents: [{ role: 'user', parts: [{ text }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 160 },
-        };
-        const fastModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-        for (const m of fastModels) {
-          try {
-            const res = await requestGeminiModel(apiKey, m, body, signal);
-            if (res && res.reply) return res.reply.replace(/^["']|["']$/g, '').trim();
-          } catch (err) {
-            if (err.name === 'AbortError') throw err;
-          }
+          ? 'Translate the user image-editing request (Singlish, Sinhala Unicode, or English) into one concise, accurate English image-editing instruction. Keep ONLY the exact edit requested. Output ONLY the English prompt.'
+          : 'Translate the user image request (Singlish, Sinhala Unicode, or English) into one clear, faithful English image-generation prompt. Keep ONLY the exact subject requested ("baby kenek" = human baby, NOT an animal). Output ONLY the English prompt.';
+        const body = { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 160 } };
+        for (const m of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
+          try { const res = await requestGeminiModel(apiKey, m, body, signal); if (res?.reply) return res.reply.replace(/^["']|["']$/g, '').trim(); }
+          catch (err) { if (err.name === 'AbortError') throw err; }
         }
         return text;
       }
 
       async function callGeminiImageAPI(apiKey, promptText, refAttachments, aspectRatio, signal) {
-        const hasRefImage = (refAttachments || []).some(a => a.base64 && a.isImage);
-        const translatedPrompt = await translateImagePromptToEnglish(apiKey, promptText, hasRefImage, signal);
-        promptText = translatedPrompt;
+        const hasRef = (refAttachments || []).some(a => a.base64 && a.isImage);
+        const translatedPrompt = await translateImagePromptToEnglish(apiKey, promptText, hasRef, signal);
         const parts = [];
-        (refAttachments || []).forEach(a => {
-          if (a.base64 && a.isImage) {
-            parts.push({ inlineData: { mimeType: a.mimeType, data: a.base64 } });
-          }
-        });
-        parts.push({ text: promptText || 'Create a beautiful, high quality illustration.' });
+        (refAttachments || []).forEach(a => { if (a.base64 && a.isImage) parts.push({ inlineData: { mimeType: a.mimeType, data: a.base64 } }); });
+        parts.push({ text: translatedPrompt });
 
         let lastErr = null;
-        for (let i = 0; i < IMAGE_MODELS.length; i++) {
-          const model = IMAGE_MODELS[i];
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-          const body = {
-            contents: [{ role: 'user', parts }],
-            generationConfig: {
-              responseModalities: ['TEXT', 'IMAGE'],
-              imageConfig: { aspectRatio: aspectRatio || '1:1' },
-            },
-          };
-          try {
-            const resp = await fetch(endpoint, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': cleanApiKey(apiKey),
-              },
-              body: JSON.stringify(body),
-              signal,
-            });
-            let data = {};
-            try { data = await resp.json(); } catch (e) {}
-            if (!resp.ok) {
-              const errMsg = data?.error?.message || `Image generation failed (${resp.status})`;
-              const err = new Error(errMsg);
-              err.status = resp.status;
-              throw err;
-            }
-            const candParts = data?.candidates?.[0]?.content?.parts || [];
-            const images = [];
-            let textNote = '';
-            candParts.forEach(p => {
-              if (p.inlineData && p.inlineData.data) {
-                const mime = p.inlineData.mimeType || 'image/png';
-                images.push({ mimeType: mime, dataUrl: `data:${mime};base64,${p.inlineData.data}` });
-              } else if (typeof p.text === 'string' && !p.thought) {
-                textNote += p.text + ' ';
-              }
-            });
-            if (images.length === 0) {
-              throw new Error(data?.candidates?.[0]?.finishReason === 'SAFETY'
-                ? 'Image was blocked by safety filters. Try a different prompt.'
-                : 'No image returned by model.');
-            }
-            return { images, text: textNote.trim(), usedModel: model, translatedPrompt };
-          } catch (err) {
-            if (err.name === 'AbortError') throw err;
-            lastErr = err;
-            const msg = String(err.message || '').toLowerCase();
-            if (msg.includes('safety') || msg.includes('blocked')) throw err;
+        for (const model of IMAGE_MODELS) {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanApiKey(apiKey) },
+            body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspectRatio || '1:1' } } }),
+            signal,
+          });
+          let data = {}; try { data = await resp.json(); } catch (e) {}
+          if (!resp.ok) {
+            lastErr = new Error(data?.error?.message || `Image generation failed (${resp.status})`);
+            if (String(lastErr.message).toLowerCase().includes('safety')) throw lastErr;
+            continue;
           }
+          const candParts = data?.candidates?.[0]?.content?.parts || [];
+          const images = []; let textNote = '';
+          candParts.forEach(p => {
+            if (p.inlineData?.data) { const mime = p.inlineData.mimeType || 'image/png'; images.push({ mimeType: mime, dataUrl: `data:${mime};base64,${p.inlineData.data}` }); }
+            else if (typeof p.text === 'string' && !p.thought) textNote += p.text + ' ';
+          });
+          if (images.length) return { images, text: textNote.trim(), usedModel: model, translatedPrompt };
+          lastErr = new Error('No image returned by model.');
         }
-        throw lastErr || new Error('Could not generate image. Check your Gemini API key quota/plan in AI Studio.');
+        throw lastErr || new Error('Could not generate image. Check your API key quota/billing in Google AI Studio.');
       }
 
       async function generateReply(chat) {
         state.isLoading = true;
         sendBtn.classList.add('hidden');
         stopBtn.classList.remove('hidden');
-        typingLabel.textContent = state.mode === 'image'
-          ? 'Translating prompt & generating image...'
-          : (state.webSearch ? 'Searching the web...' : (state.mode === 'coding' ? 'Writing code...' : 'Thinking...'));
+        typingLabel.textContent = state.mode === 'image' ? 'Translating prompt & generating image...' : (state.webSearch ? 'Searching the web...' : (state.mode === 'coding' ? 'Writing code...' : 'Thinking...'));
         typingIndicator.classList.remove('hidden');
         renderMessages();
-        scrollToBottom();
-
         activeAbortController = new AbortController();
+
         try {
           if (state.mode === 'image') {
             const lastUser = [...chat.messages].reverse().find(m => m.role === 'user');
-            const imgRes = await callGeminiImageAPI(
-              state.apiKey,
-              lastUser?.text || '',
-              lastUser?.attachments || [],
-              state.aspectRatio,
-              activeAbortController.signal
-            );
-            const origText = (lastUser?.text || '').trim();
-            const promptLine = (imgRes.translatedPrompt && imgRes.translatedPrompt.toLowerCase() !== origText.toLowerCase())
-              ? `\n*Prompt used:* ${imgRes.translatedPrompt}`
-              : '';
-            chat.messages.push({
-              role: 'model',
-              text: (imgRes.text || 'Menna oyaage generated image eka! ✨') + promptLine,
-              ts: Date.now(),
-              generatedImages: imgRes.images,
-            });
+            const imgRes = await callGeminiImageAPI(state.apiKey, lastUser?.text || '', lastUser?.attachments || [], state.aspectRatio, activeAbortController.signal);
+            const orig = (lastUser?.text || '').trim();
+            const promptLine = (imgRes.translatedPrompt && imgRes.translatedPrompt.toLowerCase() !== orig.toLowerCase()) ? `\n*Prompt used:* ${imgRes.translatedPrompt}` : '';
+            chat.messages.push({ role: 'model', text: (imgRes.text || 'Menna oyaage generated image eka! ✨') + promptLine, ts: Date.now(), generatedImages: imgRes.images });
             chat.updatedAt = Date.now();
             modelSubtitle.textContent = `Image Generator • ${imgRes.usedModel}`;
-            saveChats();
-            renderChatList();
+            saveChats(); renderChatList();
             return;
           }
-          const liveMsg = { role: 'model', text: '', ts: Date.now(), sources: [] };
-          let liveInserted = false;
-          let lastPaint = 0;
-          const onChunk = (textSoFar, sourcesSoFar) => {
-            liveMsg.text = textSoFar;
-            liveMsg.sources = sourcesSoFar || [];
-            if (!liveInserted) {
-              chat.messages.push(liveMsg);
-              liveInserted = true;
-              typingIndicator.classList.add('hidden');
-            }
-            const now = Date.now();
-            if (now - lastPaint > 60) {
-              lastPaint = now;
-              renderMessages();
-            }
-          };
 
-          const res = await callGeminiAPI(
-            state.apiKey,
-            state.model,
-            state.systemPrompt,
-            chat.messages,
-            state.webSearch,
-            activeAbortController.signal,
-            onChunk
-          );
-          if (liveInserted) {
-            liveMsg.text = res.reply;
-            liveMsg.sources = res.sources || [];
-          } else {
-            chat.messages.push({ role: 'model', text: res.reply, ts: Date.now(), sources: res.sources || [] });
-          }
+          const liveMsg = { role: 'model', text: '', ts: Date.now(), sources: [] };
+          let liveInserted = false, lastPaint = 0;
+          const res = await callGeminiAPI(state.apiKey, state.model, state.systemPrompt, chat.messages, state.webSearch, activeAbortController.signal, (txt, srcs) => {
+            liveMsg.text = txt; liveMsg.sources = srcs || [];
+            if (!liveInserted) { chat.messages.push(liveMsg); liveInserted = true; typingIndicator.classList.add('hidden'); }
+            const now = Date.now();
+            if (now - lastPaint > 60) { lastPaint = now; renderMessages(); }
+          });
+          if (liveInserted) { liveMsg.text = res.reply; liveMsg.sources = res.sources || []; }
+          else chat.messages.push({ role: 'model', text: res.reply, ts: Date.now(), sources: res.sources || [] });
           chat.updatedAt = Date.now();
-          modelSubtitle.textContent = res.fallbackUsed
-            ? `Friendly AI buddy • Auto-switched to ${res.usedModel}`
-            : `Friendly AI buddy • ${res.usedModel}`;
-          saveChats();
-          renderChatList();
+          modelSubtitle.textContent = res.fallbackUsed ? `Friendly AI buddy • Auto-switched to ${res.usedModel}` : `Friendly AI buddy • ${res.usedModel}`;
+          saveChats(); renderChatList();
         } catch (err) {
-          if (err.name === 'AbortError') {
-            showToast('Generation stopped');
-          } else {
-            chat.messages.push({ role: 'model', text: `Oops, podi aulak una: ${err.message}`, ts: Date.now(), isError: true });
-          }
+          if (err.name === 'AbortError') showToast('Generation stopped');
+          else chat.messages.push({ role: 'model', text: `Oops, podi aulak una: ${err.message}`, ts: Date.now(), isError: true });
         } finally {
-          state.isLoading = false;
-          activeAbortController = null;
-          sendBtn.classList.remove('hidden');
-          stopBtn.classList.add('hidden');
+          state.isLoading = false; activeAbortController = null;
+          sendBtn.classList.remove('hidden'); stopBtn.classList.add('hidden');
           typingIndicator.classList.add('hidden');
-          renderMessages();
-          userInput.focus();
+          renderMessages(); userInput.focus();
         }
       }
 
-      stopBtn.addEventListener('click', () => {
-        if (activeAbortController) activeAbortController.abort();
-      });
+      stopBtn.addEventListener('click', () => { if (activeAbortController) activeAbortController.abort(); });
 
       function handleSend(text) {
         const trimmed = text.trim();
-        if ((!trimmed && state.pendingAttachments.length === 0) || state.isLoading) return;
-        if (!state.apiKey || state.apiKey.trim().length < 10) {
-          openSettings();
-          showToast('Please enter your Gemini API key first!');
-          return;
-        }
+        if ((!trimmed && !state.pendingAttachments.length) || state.isLoading) return;
+        if (!state.apiKey || state.apiKey.length < 10) { openSettings(); showToast('Please enter your Gemini API key first!'); return; }
         const chat = getActiveChat();
         const atts = [...state.pendingAttachments];
-        if (chat.messages.length === 0) {
-          chat.title = (trimmed || (atts[0]?.name || 'New Chat')).slice(0, 32);
-        }
+        if (!chat.messages.length) chat.title = (trimmed || atts[0]?.name || 'New Chat').slice(0, 32);
         chat.messages.push({ role: 'user', text: trimmed, ts: Date.now(), attachments: atts });
         chat.updatedAt = Date.now();
-        userInput.value = '';
-        state.pendingAttachments = [];
-        renderAttachmentPreviews();
-        autoResizeTextarea();
-        saveChats();
-        renderChatList();
+        userInput.value = ''; state.pendingAttachments = [];
+        renderAttachmentPreviews(); autoResizeTextarea(); saveChats(); renderChatList();
         generateReply(chat);
       }
 
@@ -1837,36 +1748,24 @@ Coding Mode Instructions:
         userInput.style.height = Math.min(userInput.scrollHeight, 144) + 'px';
       }
       userInput.addEventListener('input', autoResizeTextarea);
-      userInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          handleSend(userInput.value);
-        }
-      });
-      chatForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        handleSend(userInput.value);
-      });
+      userInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(userInput.value); } });
+      chatForm.addEventListener('submit', (e) => { e.preventDefault(); handleSend(userInput.value); });
 
-      // Starter chips
       document.querySelectorAll('.starter-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           const prompt = btn.getAttribute('data-prompt') || '';
-          const mode = btn.getAttribute('data-mode') || 'chat';
-          const useSearch = btn.getAttribute('data-search') === 'true';
-          state.mode = mode;
-          state.webSearch = useSearch;
-          safeSet(STORAGE_KEYS.mode, mode);
-          safeSet(STORAGE_KEYS.webSearch, String(useSearch));
+          state.mode = btn.getAttribute('data-mode') || 'chat';
+          state.webSearch = btn.getAttribute('data-search') === 'true';
+          safeSet(STORAGE_KEYS.mode, state.mode);
+          safeSet(STORAGE_KEYS.webSearch, String(state.webSearch));
           updateModeUI();
-          userInput.value = prompt;
-          autoResizeTextarea();
-          if (state.apiKey && state.apiKey.trim().length > 10) handleSend(prompt);
+          userInput.value = prompt; autoResizeTextarea();
+          if (state.apiKey && state.apiKey.length > 10) handleSend(prompt);
           else { openSettings(); showToast('Add your Gemini API key to start!'); }
         });
       });
 
-      // Settings modal
+      // Settings Modal
       function openSettings() {
         apiKeyInput.value = state.apiKey;
         modelSelect.value = state.model;
@@ -1880,118 +1779,69 @@ Coding Mode Instructions:
       bannerSetupBtn.addEventListener('click', openSettings);
       closeSettingsBtn.addEventListener('click', closeSettings);
       settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
-
       toggleKeyVisibility.addEventListener('click', () => {
         const isPass = apiKeyInput.type === 'password';
         apiKeyInput.type = isPass ? 'text' : 'password';
-        eyeIcon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
-        if (window.lucide) lucide.createIcons();
+        eyeIconWrap.innerHTML = svgIcon(isPass ? 'eyeOff' : 'eye', 16);
       });
-
-      resetPromptBtn.addEventListener('click', () => {
-        systemPromptInput.value = DEFAULT_SYSTEM_PROMPT;
-        showToast('Personality reset to default');
-      });
-
+      resetPromptBtn.addEventListener('click', () => { systemPromptInput.value = DEFAULT_SYSTEM_PROMPT; showToast('Personality reset'); });
       removeKeyBtn.addEventListener('click', () => {
-        state.apiKey = '';
-        apiKeyInput.value = '';
-        safeRemove(STORAGE_KEYS.apiKey);
-        updateStatusUI();
-        showToast('API key removed');
-        closeSettings();
+        state.apiKey = ''; apiKeyInput.value = ''; safeRemove(STORAGE_KEYS.apiKey);
+        updateStatusUI(); showToast('API key removed'); closeSettings();
       });
-
       saveSettingsBtn.addEventListener('click', () => {
-        const rawKey = apiKeyInput.value;
-        const cleaned = cleanApiKey(rawKey);
-        if (rawKey.trim() !== cleaned) {
-          showToast('Extra/invalid characters removed from API key');
-        }
-        state.apiKey = cleaned;
-        apiKeyInput.value = cleaned;
+        const raw = apiKeyInput.value;
+        const cleaned = cleanApiKey(raw);
+        if (raw.trim() !== cleaned) showToast('Extra/invalid characters removed from API key');
+        state.apiKey = cleaned; apiKeyInput.value = cleaned;
         state.model = modelSelect.value;
         state.maxTokens = Number(maxTokensSelect.value) || 16384;
         state.systemPrompt = systemPromptInput.value.trim() || DEFAULT_SYSTEM_PROMPT;
-        if (state.apiKey) safeSet(STORAGE_KEYS.apiKey, state.apiKey);
-        else safeRemove(STORAGE_KEYS.apiKey);
+        if (state.apiKey) safeSet(STORAGE_KEYS.apiKey, state.apiKey); else safeRemove(STORAGE_KEYS.apiKey);
         safeSet(STORAGE_KEYS.model, state.model);
         safeSet(STORAGE_KEYS.maxTokens, String(state.maxTokens));
         safeSet(STORAGE_KEYS.systemPrompt, state.systemPrompt);
-        updateStatusUI();
-        updateModeUI();
-        closeSettings();
-        showToast('Settings saved!');
+        updateStatusUI(); updateModeUI(); closeSettings(); showToast('Settings saved!');
       });
-
       testKeyBtn.addEventListener('click', async () => {
-        const key = cleanApiKey(apiKeyInput.value);
-        apiKeyInput.value = key;
+        const key = cleanApiKey(apiKeyInput.value); apiKeyInput.value = key;
         const model = modelSelect.value;
-        if (!key) {
-          testResultBox.className = 'px-3 py-2.5 rounded-xl text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
-          testResultBox.textContent = 'Please paste an API key first.';
-          testResultBox.classList.remove('hidden');
-          return;
-        }
-        testKeyBtn.disabled = true;
-        testKeyBtn.textContent = 'Testing...';
-        testResultBox.classList.add('hidden');
+        if (!key) { testResultBox.className = 'test-box warn'; testResultBox.textContent = 'Please paste an API key first.'; testResultBox.classList.remove('hidden'); return; }
+        testKeyBtn.disabled = true; testKeyBtn.textContent = 'Testing...'; testResultBox.classList.add('hidden');
         try {
           const res = await callGeminiAPI(key, model, 'Reply with only: Ready!', [{ role: 'user', text: 'Ping' }], false);
-          testResultBox.className = 'px-3 py-2.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200';
-          testResultBox.textContent = res.fallbackUsed
-            ? `Connected! (${model} was busy, switched to ${res.usedModel})`
-            : `Connected successfully! (${res.usedModel})`;
+          testResultBox.className = 'test-box ok';
+          testResultBox.textContent = res.fallbackUsed ? `Connected! (${model} busy, switched to ${res.usedModel})` : `Connected successfully! (${res.usedModel})`;
         } catch (err) {
-          testResultBox.className = 'px-3 py-2.5 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 dark:bg-rose-900/40 dark:text-rose-200';
+          testResultBox.className = 'test-box err';
           testResultBox.textContent = `Connection failed: ${err.message}`;
         } finally {
-          testKeyBtn.disabled = false;
-          testKeyBtn.textContent = 'Test';
-          testResultBox.classList.remove('hidden');
+          testKeyBtn.disabled = false; testKeyBtn.textContent = 'Test'; testResultBox.classList.remove('hidden');
         }
       });
 
-      // Clear current chat
-      clearBtn.addEventListener('click', () => {
-        if (getActiveChat().messages.length === 0) {
-          showToast('Chat is already empty');
-          return;
-        }
-        clearModal.classList.remove('hidden');
-      });
+      // Clear & Export
+      clearBtn.addEventListener('click', () => { if (!getActiveChat().messages.length) { showToast('Chat is already empty'); return; } clearModal.classList.remove('hidden'); });
       cancelClearBtn.addEventListener('click', () => clearModal.classList.add('hidden'));
       clearModal.addEventListener('click', (e) => { if (e.target === clearModal) clearModal.classList.add('hidden'); });
       confirmClearBtn.addEventListener('click', () => {
-        const chat = getActiveChat();
-        chat.messages = [];
-        chat.title = 'New Chat';
-        chat.updatedAt = Date.now();
-        saveChats();
-        renderChatList();
-        renderMessages();
-        clearModal.classList.add('hidden');
-        showToast('Chat cleared');
+        const c = getActiveChat(); c.messages = []; c.title = 'New Chat'; c.updatedAt = Date.now();
+        saveChats(); renderChatList(); renderMessages(); clearModal.classList.add('hidden'); showToast('Chat cleared');
       });
-
-      // Export chat as Markdown
       exportBtn.addEventListener('click', () => {
-        const chat = getActiveChat();
-        if (!chat.messages.length) { showToast('Nothing to export yet'); return; }
-        const lines = chat.messages
-          .filter(m => !m.isError)
-          .map(m => `### ${m.role === 'user' ? 'You' : 'Matameka'} (${formatTime(m.ts)})\n\n${m.text}`);
-        downloadTextFile(`matameka-${(chat.title || 'chat').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`, lines.join('\n\n---\n\n'));
+        const c = getActiveChat();
+        if (!c.messages.length) { showToast('Nothing to export yet'); return; }
+        const md = c.messages.filter(m => !m.isError).map(m => `### ${m.role === 'user' ? 'You' : 'Matameka'} (${formatTime(m.ts)})\n\n${m.text}`).join('\n\n---\n\n');
+        downloadTextFile(`matameka-${(c.title || 'chat').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`, md);
         showToast('Chat exported as Markdown!');
       });
 
       // Init
+      hydrateStaticIcons();
       updateStatusUI();
       updateModeUI();
       renderChatList();
       renderMessages();
-      if (window.lucide) lucide.createIcons();
     })();
   </script>
 </body>
