@@ -1,0 +1,17 @@
+{
+  "name": "Matameka — Offline-Ready AI Super Assistant",
+  "short_name": "Matameka",
+  "description": "Friendly AI chat buddy with Coding Mode, Live Canvas, Web Search, Image Mode, and Voice.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#6d28d9",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
