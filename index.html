@@ -1426,6 +1426,85 @@ Coding Mode Instructions:
         requestAnimationFrame(() => { chatContainer.scrollTop = chatContainer.scrollHeight; });
       }
 
+      // Gemini API streaming SSE helper (renders code & text live as it arrives)
+      async function streamGeminiModel(apiKey, model, body, signal, onChunk) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': cleanApiKey(apiKey),
+          },
+          body: JSON.stringify(body),
+          signal,
+        });
+        if (!resp.ok) {
+          let data = {};
+          try { data = await resp.json(); } catch (e) {}
+          const err = new Error(data?.error?.message || `Request failed (${resp.status})`);
+          err.status = resp.status;
+          throw err;
+        }
+        if (!resp.body || !resp.body.getReader) {
+          return requestGeminiModel(apiKey, model, body, signal);
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let fullText = '';
+        const sourcesMap = new Map();
+        let finishReason = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith('data:')) continue;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr || jsonStr === '[DONE]') continue;
+            let chunk = {};
+            try { chunk = JSON.parse(jsonStr); } catch (e) { continue; }
+            const cand = chunk?.candidates?.[0];
+            if (!cand) continue;
+            if (cand.finishReason) finishReason = cand.finishReason;
+            const parts = cand?.content?.parts || [];
+            let added = '';
+            parts.forEach(p => {
+              if (typeof p.text === 'string' && !p.thought) added += p.text;
+            });
+            const chunks = cand?.groundingMetadata?.groundingChunks || [];
+            chunks.forEach(ch => {
+              if (ch.web && ch.web.uri && !sourcesMap.has(ch.web.uri)) {
+                sourcesMap.set(ch.web.uri, {
+                  title: ch.web.title || ch.web.uri.replace(/^https?:\/\//, '').slice(0, 32),
+                  url: ch.web.uri,
+                });
+              }
+            });
+            if (added) {
+              fullText += added;
+              if (onChunk) onChunk(fullText, Array.from(sourcesMap.values()));
+            }
+          }
+        }
+
+        const reply = fullText.trim();
+        if (!reply) {
+          if (finishReason === 'SAFETY') {
+            const err = new Error('Response was paused due to safety filters. Try rephrasing.');
+            err.noFallback = true;
+            throw err;
+          }
+          throw new Error('Matameka returned an empty response. Please try again.');
+        }
+        return { reply, sources: Array.from(sourcesMap.values()) };
+      }
+
       // Gemini API request helpers
       async function requestGeminiModel(apiKey, model, body, signal) {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -1473,7 +1552,7 @@ Coding Mode Instructions:
         return { reply, sources };
       }
 
-      async function callGeminiAPI(apiKey, preferredModel, systemPrompt, history, useSearch, signal) {
+      async function callGeminiAPI(apiKey, preferredModel, systemPrompt, history, useSearch, signal, onChunk) {
         const contents = history
           .filter(m => !m.isError)
           .slice(-24)
@@ -1512,7 +1591,9 @@ Coding Mode Instructions:
         for (let i = 0; i < modelsToTry.length; i++) {
           const model = modelsToTry[i];
           try {
-            const res = await requestGeminiModel(apiKey, model, body, signal);
+            const res = onChunk
+              ? await streamGeminiModel(apiKey, model, body, signal, onChunk)
+              : await requestGeminiModel(apiKey, model, body, signal);
             return { ...res, usedModel: model, fallbackUsed: model !== preferredModel };
           } catch (err) {
             if (err.name === 'AbortError') throw err;
@@ -1537,7 +1618,34 @@ Coding Mode Instructions:
         throw lastErr || new Error('All models are temporarily busy. Please try again in a moment.');
       }
 
+      // Translate Singlish / Sinhala / rough text to a clear English image prompt
+      async function translateImagePromptToEnglish(apiKey, rawPrompt, hasRefImage, signal) {
+        const text = String(rawPrompt || '').trim();
+        if (!text) return 'Create a beautiful, high quality illustration.';
+        const sys = hasRefImage
+          ? 'Translate the user image-editing request (which may be in Singlish, Sinhala Unicode, or English) into one concise, accurate English image-editing instruction. Keep ONLY the exact edit/subject requested—do not invent unrequested objects or animals. Output ONLY the English prompt.'
+          : 'Translate the user image request (which may be in Singlish, Sinhala Unicode, or English) into one clear, vivid, faithful English image-generation prompt. Keep ONLY the exact subject the user asked for (for example "baby kenek" means a human baby, NOT an animal). Do not add unrequested subjects. Output ONLY the English prompt.';
+        const body = {
+          systemInstruction: { parts: [{ text: sys }] },
+          contents: [{ role: 'user', parts: [{ text }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 160 },
+        };
+        const fastModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+        for (const m of fastModels) {
+          try {
+            const res = await requestGeminiModel(apiKey, m, body, signal);
+            if (res && res.reply) return res.reply.replace(/^["']|["']$/g, '').trim();
+          } catch (err) {
+            if (err.name === 'AbortError') throw err;
+          }
+        }
+        return text;
+      }
+
       async function callGeminiImageAPI(apiKey, promptText, refAttachments, aspectRatio, signal) {
+        const hasRefImage = (refAttachments || []).some(a => a.base64 && a.isImage);
+        const translatedPrompt = await translateImagePromptToEnglish(apiKey, promptText, hasRefImage, signal);
+        promptText = translatedPrompt;
         const parts = [];
         (refAttachments || []).forEach(a => {
           if (a.base64 && a.isImage) {
@@ -1591,7 +1699,7 @@ Coding Mode Instructions:
                 ? 'Image was blocked by safety filters. Try a different prompt.'
                 : 'No image returned by model.');
             }
-            return { images, text: textNote.trim(), usedModel: model };
+            return { images, text: textNote.trim(), usedModel: model, translatedPrompt };
           } catch (err) {
             if (err.name === 'AbortError') throw err;
             lastErr = err;
@@ -1607,7 +1715,7 @@ Coding Mode Instructions:
         sendBtn.classList.add('hidden');
         stopBtn.classList.remove('hidden');
         typingLabel.textContent = state.mode === 'image'
-          ? 'Generating image...'
+          ? 'Translating prompt & generating image...'
           : (state.webSearch ? 'Searching the web...' : (state.mode === 'coding' ? 'Writing code...' : 'Thinking...'));
         typingIndicator.classList.remove('hidden');
         renderMessages();
@@ -1624,9 +1732,13 @@ Coding Mode Instructions:
               state.aspectRatio,
               activeAbortController.signal
             );
+            const origText = (lastUser?.text || '').trim();
+            const promptLine = (imgRes.translatedPrompt && imgRes.translatedPrompt.toLowerCase() !== origText.toLowerCase())
+              ? `\n*Prompt used:* ${imgRes.translatedPrompt}`
+              : '';
             chat.messages.push({
               role: 'model',
-              text: imgRes.text || 'Menna oyaage generated image eka! ✨',
+              text: (imgRes.text || 'Menna oyaage generated image eka! ✨') + promptLine,
               ts: Date.now(),
               generatedImages: imgRes.images,
             });
@@ -1636,15 +1748,39 @@ Coding Mode Instructions:
             renderChatList();
             return;
           }
+          const liveMsg = { role: 'model', text: '', ts: Date.now(), sources: [] };
+          let liveInserted = false;
+          let lastPaint = 0;
+          const onChunk = (textSoFar, sourcesSoFar) => {
+            liveMsg.text = textSoFar;
+            liveMsg.sources = sourcesSoFar || [];
+            if (!liveInserted) {
+              chat.messages.push(liveMsg);
+              liveInserted = true;
+              typingIndicator.classList.add('hidden');
+            }
+            const now = Date.now();
+            if (now - lastPaint > 60) {
+              lastPaint = now;
+              renderMessages();
+            }
+          };
+
           const res = await callGeminiAPI(
             state.apiKey,
             state.model,
             state.systemPrompt,
             chat.messages,
             state.webSearch,
-            activeAbortController.signal
+            activeAbortController.signal,
+            onChunk
           );
-          chat.messages.push({ role: 'model', text: res.reply, ts: Date.now(), sources: res.sources || [] });
+          if (liveInserted) {
+            liveMsg.text = res.reply;
+            liveMsg.sources = res.sources || [];
+          } else {
+            chat.messages.push({ role: 'model', text: res.reply, ts: Date.now(), sources: res.sources || [] });
+          }
           chat.updatedAt = Date.now();
           modelSubtitle.textContent = res.fallbackUsed
             ? `Friendly AI buddy • Auto-switched to ${res.usedModel}`
